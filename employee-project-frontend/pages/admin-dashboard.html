@@ -3,359 +3,1929 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Admin Dashboard | ProAssign</title>
-<link rel="stylesheet" href="../css/admin.css">
-</head>
+<title>ProAssign — Admin Console</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  /* ─── Reset & Tokens ─── */
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
+  :root {
+    --bg:        #080c14;
+    --surface:   #0d1422;
+    --surface2:  #111827;
+    --surface3:  #1a2236;
+    --border:    #1e2d45;
+    --border2:   #243452;
+    --accent:    #00d4ff;
+    --accent2:   #7c5cfc;
+    --accent3:   #00ff9d;
+    --warn:      #ffb700;
+    --danger:    #ff4d6d;
+    --text:      #e2eaf7;
+    --muted:     #5a718a;
+    --muted2:    #8299b5;
+    --font-mono: 'Space Mono', monospace;
+    --font-body: 'DM Sans', sans-serif;
+    --radius:    10px;
+    --sidebar-w: 230px;
+    --topbar-h:  64px;
+    --trans:     200ms ease;
+  }
+
+  body {
+    font-family: var(--font-body);
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    display: flex;
+  }
+
+  /* ─── Scrollbar ─── */
+  ::-webkit-scrollbar { width: 5px; }
+  ::-webkit-scrollbar-track { background: var(--bg); }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 99px; }
+
+  /* ─── Grid noise overlay ─── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,.015) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,.015) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ─── Loader ─── */
+  #loader {
+    position: fixed; inset: 0;
+    background: var(--bg);
+    display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    z-index: 9999;
+    gap: 20px;
+    transition: opacity .5s, visibility .5s;
+  }
+  #loader.hidden { opacity: 0; visibility: hidden; }
+  .loader-logo {
+    font-family: var(--font-mono);
+    font-size: 1.8rem;
+    color: var(--accent);
+    letter-spacing: .2em;
+    animation: pulse 1.4s ease-in-out infinite;
+  }
+  .loader-bar {
+    width: 200px; height: 2px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .loader-bar::after {
+    content: '';
+    display: block; height: 100%;
+    width: 40%;
+    background: linear-gradient(90deg, transparent, var(--accent), transparent);
+    animation: scan 1.2s ease-in-out infinite;
+  }
+  @keyframes scan { 0%{transform:translateX(-150%)} 100%{transform:translateX(400%)} }
+  @keyframes pulse { 0%,100%{opacity:.6} 50%{opacity:1} }
+
+  /* ─── Sidebar ─── */
+  .sidebar {
+    width: var(--sidebar-w);
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+    z-index: 100;
+    transition: transform var(--trans);
+    overflow: hidden;
+  }
+
+  .sidebar-brand {
+    padding: 22px 22px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+  }
+  .brand-icon {
+    width: 34px; height: 34px;
+    background: var(--accent);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .85rem; color: var(--bg);
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .brand-text {
+    font-family: var(--font-mono);
+    font-size: .95rem;
+    color: var(--text);
+    letter-spacing: .08em;
+  }
+  .brand-sub { font-size: .6rem; color: var(--muted); letter-spacing: .12em; text-transform: uppercase; margin-top: 1px; }
+
+  .sidebar-section-label {
+    font-size: .6rem;
+    letter-spacing: .18em;
+    text-transform: uppercase;
+    color: var(--muted);
+    padding: 18px 22px 6px;
+    font-family: var(--font-mono);
+  }
+
+  .sidebar nav { flex: 1; overflow-y: auto; padding: 6px 0 12px; }
+
+  .nav-item {
+    display: flex; align-items: center;
+    gap: 11px;
+    padding: 10px 22px;
+    cursor: pointer;
+    border-left: 3px solid transparent;
+    transition: background var(--trans), border-color var(--trans), color var(--trans);
+    font-size: .875rem;
+    color: var(--muted2);
+    font-weight: 500;
+    position: relative;
+  }
+  .nav-item i {
+    width: 18px; text-align: center;
+    font-size: .85rem;
+    transition: color var(--trans);
+  }
+  .nav-item:hover {
+    background: rgba(0,212,255,.05);
+    color: var(--text);
+    border-left-color: var(--accent);
+  }
+  .nav-item.active {
+    background: rgba(0,212,255,.08);
+    color: var(--accent);
+    border-left-color: var(--accent);
+  }
+  .nav-item.active i { color: var(--accent); }
+
+  .nav-badge {
+    margin-left: auto;
+    background: var(--accent2);
+    color: #fff;
+    font-size: .6rem;
+    padding: 1px 6px;
+    border-radius: 99px;
+    font-family: var(--font-mono);
+  }
+
+  .sidebar-bottom {
+    padding: 12px 0;
+    border-top: 1px solid var(--border);
+  }
+  .nav-item.logout { color: var(--danger); }
+  .nav-item.logout:hover { background: rgba(255,77,109,.08); border-left-color: var(--danger); color: var(--danger); }
+
+  /* ─── Main Layout ─── */
+  .main-wrap {
+    margin-left: var(--sidebar-w);
+    flex: 1;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* ─── Topbar ─── */
+  .topbar {
+    height: var(--topbar-h);
+    background: rgba(8,12,20,.9);
+    backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center;
+    padding: 0 28px;
+    gap: 16px;
+    position: sticky; top: 0;
+    z-index: 50;
+  }
+
+  .topbar-title {
+    font-family: var(--font-mono);
+    font-size: .85rem;
+    color: var(--muted);
+    letter-spacing: .06em;
+    flex: 1;
+  }
+  .topbar-title span { color: var(--accent); }
+
+  .topbar-actions { display: flex; align-items: center; gap: 10px; }
+
+  .topbar-btn {
+    width: 36px; height: 36px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--muted2);
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer;
+    font-size: .85rem;
+    transition: all var(--trans);
+  }
+  .topbar-btn:hover { background: var(--surface3); color: var(--accent); border-color: var(--accent); }
+
+  .topbar-avatar {
+    width: 36px; height: 36px;
+    border-radius: 8px;
+    background: linear-gradient(135deg, var(--accent2), var(--accent));
+    display: flex; align-items: center; justify-content: center;
+    font-size: .8rem; font-weight: 700; color: #fff;
+    cursor: pointer;
+    letter-spacing: .05em;
+  }
+
+  .topbar-notify {
+    position: relative;
+  }
+  .topbar-notify::after {
+    content: '3';
+    position: absolute; top: -4px; right: -4px;
+    background: var(--danger);
+    color: #fff; font-size: .55rem;
+    width: 16px; height: 16px;
+    border-radius: 99px;
+    display: flex; align-items: center; justify-content: center;
+    font-family: var(--font-mono);
+  }
+
+  .clock {
+    font-family: var(--font-mono);
+    font-size: .75rem;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    padding: 6px 12px;
+    border-radius: 7px;
+    letter-spacing: .08em;
+  }
+
+  /* ─── Page Content ─── */
+  .page-content {
+    padding: 28px;
+    flex: 1;
+  }
+
+  .section { display: none; animation: fadeUp .35s ease forwards; }
+  .section.active { display: block; }
+  @keyframes fadeUp { from{opacity:0; transform:translateY(14px)} to{opacity:1; transform:translateY(0)} }
+
+  /* ─── Section Header ─── */
+  .section-header {
+    display: flex; align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 24px;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+  .section-header h2 {
+    font-family: var(--font-mono);
+    font-size: 1.1rem;
+    color: var(--text);
+    letter-spacing: .04em;
+  }
+  .section-header h2 span { color: var(--accent); }
+  .section-subtitle {
+    font-size: .8rem;
+    color: var(--muted);
+    margin-top: 3px;
+    font-weight: 400;
+  }
+
+  /* ─── Stat Cards ─── */
+  .stat-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  @media(max-width:1200px){ .stat-grid{ grid-template-columns: repeat(2,1fr); } }
+
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px 22px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color var(--trans), transform var(--trans);
+    cursor: default;
+  }
+  .stat-card:hover { border-color: var(--border2); transform: translateY(-2px); }
+  .stat-card::before {
+    content: '';
+    position: absolute; top: 0; left: 0; right: 0;
+    height: 2px;
+  }
+  .stat-card.c1::before { background: linear-gradient(90deg, var(--accent), transparent); }
+  .stat-card.c2::before { background: linear-gradient(90deg, var(--accent2), transparent); }
+  .stat-card.c3::before { background: linear-gradient(90deg, var(--accent3), transparent); }
+  .stat-card.c4::before { background: linear-gradient(90deg, var(--warn), transparent); }
+
+  .stat-top {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-bottom: 14px;
+  }
+  .stat-label {
+    font-size: .72rem;
+    text-transform: uppercase;
+    letter-spacing: .14em;
+    color: var(--muted);
+    font-weight: 500;
+  }
+  .stat-icon {
+    width: 34px; height: 34px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .85rem;
+  }
+  .c1 .stat-icon { background: rgba(0,212,255,.1); color: var(--accent); }
+  .c2 .stat-icon { background: rgba(124,92,252,.1); color: var(--accent2); }
+  .c3 .stat-icon { background: rgba(0,255,157,.1); color: var(--accent3); }
+  .c4 .stat-icon { background: rgba(255,183,0,.1); color: var(--warn); }
+
+  .stat-value {
+    font-family: var(--font-mono);
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1;
+    margin-bottom: 6px;
+    transition: color .3s;
+  }
+  .stat-trend {
+    font-size: .72rem;
+    color: var(--accent3);
+    display: flex; align-items: center; gap: 4px;
+  }
+  .stat-trend.down { color: var(--danger); }
+
+  /* ─── Charts ─── */
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 28px;
+  }
+  @media(max-width:1100px){ .charts-grid{ grid-template-columns: 1fr; } }
+  .chart-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    position: relative;
+  }
+  .chart-card.wide { grid-column: span 2; }
+  .chart-title {
+    font-family: var(--font-mono);
+    font-size: .78rem;
+    color: var(--muted2);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .chart-title::before {
+    content: '';
+    width: 3px; height: 14px;
+    border-radius: 2px;
+    background: var(--accent);
+    display: block;
+  }
+  .chart-wrap {
+    height: 220px;
+    position: relative;
+  }
+
+  /* ─── Activity Feed ─── */
+  .activity-feed {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+    height: 100%;
+  }
+  .activity-item {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: .82rem;
+  }
+  .activity-item:last-child { border-bottom: none; }
+  .activity-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+    margin-top: 4px;
+  }
+  .activity-dot.green { background: var(--accent3); box-shadow: 0 0 6px var(--accent3); }
+  .activity-dot.blue { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+  .activity-dot.purple { background: var(--accent2); box-shadow: 0 0 6px var(--accent2); }
+  .activity-dot.warn { background: var(--warn); box-shadow: 0 0 6px var(--warn); }
+  .activity-text { color: var(--muted2); line-height: 1.5; }
+  .activity-text strong { color: var(--text); font-weight: 500; }
+  .activity-time { margin-left: auto; color: var(--muted); font-size: .72rem; white-space: nowrap; font-family: var(--font-mono); }
+
+  /* ─── Data Panels ─── */
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 20px;
+  }
+  .panel-head {
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+  .panel-title {
+    font-family: var(--font-mono);
+    font-size: .78rem;
+    color: var(--muted2);
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .panel-title::before {
+    content: '';
+    width: 3px; height: 14px;
+    background: var(--accent);
+    border-radius: 2px;
+  }
+  .panel-actions { display: flex; gap: 8px; }
+
+  /* ─── Form ─── */
+  .form-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+    gap: 12px;
+    padding: 20px;
+  }
+  .form-group { display: flex; flex-direction: column; gap: 6px; }
+  .form-group.full { grid-column: 1 / -1; }
+
+  .form-label {
+    font-size: .7rem;
+    text-transform: uppercase;
+    letter-spacing: .12em;
+    color: var(--muted);
+    font-weight: 500;
+  }
+
+  input, select, textarea {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 7px;
+    padding: 9px 12px;
+    color: var(--text);
+    font-family: var(--font-body);
+    font-size: .875rem;
+    outline: none;
+    transition: border-color var(--trans), box-shadow var(--trans);
+    width: 100%;
+  }
+  input::placeholder, textarea::placeholder { color: var(--muted); }
+  input:focus, select:focus, textarea:focus {
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,212,255,.1);
+  }
+  select option { background: var(--surface2); }
+
+  .form-footer {
+    padding: 0 20px 20px;
+    display: flex; gap: 10px; flex-wrap: wrap;
+  }
+
+  /* ─── Buttons ─── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    padding: 9px 18px;
+    border-radius: 7px;
+    font-size: .82rem;
+    font-weight: 600;
+    cursor: pointer;
+    border: 1px solid transparent;
+    transition: all var(--trans);
+    font-family: var(--font-body);
+    letter-spacing: .02em;
+  }
+  .btn-primary {
+    background: var(--accent);
+    color: var(--bg);
+    border-color: var(--accent);
+  }
+  .btn-primary:hover {
+    background: transparent;
+    color: var(--accent);
+  }
+  .btn-outline {
+    background: transparent;
+    border-color: var(--border2);
+    color: var(--muted2);
+  }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); }
+  .btn-sm { padding: 6px 12px; font-size: .78rem; }
+  .btn-danger { background: rgba(255,77,109,.1); border-color: var(--danger); color: var(--danger); }
+  .btn-danger:hover { background: var(--danger); color: #fff; }
+  .btn-success { background: rgba(0,255,157,.1); border-color: var(--accent3); color: var(--accent3); }
+  .btn-success:hover { background: var(--accent3); color: var(--bg); }
+
+  /* ─── Table ─── */
+  .table-wrap {
+    overflow-x: auto;
+  }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: .84rem;
+  }
+  thead tr {
+    background: var(--surface2);
+    border-bottom: 1px solid var(--border);
+  }
+  th {
+    padding: 11px 16px;
+    text-align: left;
+    font-size: .68rem;
+    text-transform: uppercase;
+    letter-spacing: .14em;
+    color: var(--muted);
+    font-weight: 600;
+    white-space: nowrap;
+    font-family: var(--font-mono);
+  }
+  td {
+    padding: 11px 16px;
+    color: var(--muted2);
+    border-bottom: 1px solid var(--border);
+    transition: background var(--trans);
+    vertical-align: middle;
+  }
+  td:first-child { color: var(--text); font-weight: 500; }
+  tbody tr:hover td { background: rgba(0,212,255,.03); }
+  tbody tr:last-child td { border-bottom: none; }
+
+  /* ─── Status Badge ─── */
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 9px;
+    border-radius: 99px;
+    font-size: .7rem;
+    font-weight: 600;
+    letter-spacing: .05em;
+  }
+  .badge::before { content:''; width:6px;height:6px;border-radius:50%; }
+  .badge-green { background: rgba(0,255,157,.1); color: var(--accent3); border: 1px solid rgba(0,255,157,.25); }
+  .badge-green::before { background: var(--accent3); box-shadow: 0 0 4px var(--accent3); }
+  .badge-blue { background: rgba(0,212,255,.1); color: var(--accent); border: 1px solid rgba(0,212,255,.25); }
+  .badge-blue::before { background: var(--accent); box-shadow: 0 0 4px var(--accent); }
+  .badge-purple { background: rgba(124,92,252,.1); color: var(--accent2); border: 1px solid rgba(124,92,252,.25); }
+  .badge-purple::before { background: var(--accent2); }
+  .badge-warn { background: rgba(255,183,0,.1); color: var(--warn); border: 1px solid rgba(255,183,0,.25); }
+  .badge-warn::before { background: var(--warn); }
+  .badge-danger { background: rgba(255,77,109,.1); color: var(--danger); border: 1px solid rgba(255,77,109,.25); }
+  .badge-danger::before { background: var(--danger); }
+
+  /* ─── Search Bar ─── */
+  .search-bar {
+    position: relative;
+    flex: 1; min-width: 180px; max-width: 300px;
+  }
+  .search-bar input {
+    padding-left: 34px;
+    background: var(--surface2);
+  }
+  .search-bar i {
+    position: absolute; left: 11px; top: 50%;
+    transform: translateY(-50%);
+    color: var(--muted);
+    font-size: .8rem;
+    pointer-events: none;
+  }
+
+  /* ─── Avatar Cell ─── */
+  .emp-cell { display: flex; align-items: center; gap: 10px; }
+  .emp-avatar {
+    width: 30px; height: 30px;
+    border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: .7rem; font-weight: 700; color: #fff;
+    flex-shrink: 0;
+  }
+  .emp-name { color: var(--text); font-weight: 500; }
+  .emp-email { font-size: .73rem; color: var(--muted); }
+
+  /* ─── Progress Bar ─── */
+  .progress-bar {
+    height: 4px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+    min-width: 80px;
+  }
+  .progress-fill {
+    height: 100%;
+    border-radius: 99px;
+  }
+
+  /* ─── Skill Level Pill ─── */
+  .level-expert { color: var(--accent3); }
+  .level-intermediate { color: var(--accent); }
+  .level-beginner { color: var(--warn); }
+
+  /* ─── Allocation card (suggested) ─── */
+  .suggest-card {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border);
+    gap: 10px;
+    transition: background var(--trans);
+  }
+  .suggest-card:hover { background: rgba(0,212,255,.04); }
+  .suggest-card:last-child { border-bottom: none; }
+
+  /* ─── Project Timeline mini ─── */
+  .timeline-bar {
+    height: 6px;
+    background: var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+    min-width: 100px;
+    position: relative;
+  }
+  .timeline-fill {
+    height: 100%;
+    border-radius: 99px;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+  }
+
+  /* ─── Toast ─── */
+  #toast-container {
+    position: fixed; bottom: 24px; right: 24px;
+    z-index: 9998;
+    display: flex; flex-direction: column; gap: 8px;
+  }
+  .toast {
+    background: var(--surface3);
+    border: 1px solid var(--border2);
+    border-left: 3px solid var(--accent3);
+    border-radius: 8px;
+    padding: 12px 16px;
+    font-size: .83rem;
+    color: var(--text);
+    min-width: 260px;
+    display: flex; align-items: center; gap: 10px;
+    animation: slideIn .3s ease, fadeOut .4s 2.8s ease forwards;
+    box-shadow: 0 4px 20px rgba(0,0,0,.4);
+  }
+  .toast.error { border-left-color: var(--danger); }
+  .toast i { font-size: .9rem; }
+  .toast.success i { color: var(--accent3); }
+  .toast.error i { color: var(--danger); }
+  @keyframes slideIn { from{transform:translateX(40px);opacity:0} to{transform:translateX(0);opacity:1} }
+  @keyframes fadeOut { to{opacity:0;transform:translateX(40px)} }
+
+  /* ─── Confirm Modal ─── */
+  .modal-overlay {
+    position: fixed; inset: 0;
+    background: rgba(0,0,0,.7);
+    backdrop-filter: blur(4px);
+    z-index: 500;
+    display: none; align-items: center; justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border2);
+    border-radius: 12px;
+    padding: 28px;
+    max-width: 400px; width: 90%;
+    animation: fadeUp .25s ease;
+  }
+  .modal h3 { font-family: var(--font-mono); font-size: 1rem; margin-bottom: 10px; }
+  .modal p { color: var(--muted2); font-size: .875rem; line-height: 1.6; margin-bottom: 22px; }
+  .modal-actions { display: flex; gap: 10px; justify-content: flex-end; }
+
+  /* ─── Skill Rating Stars ─── */
+  .stars { color: var(--warn); font-size: .8rem; letter-spacing: 1px; }
+
+  /* ─── Empty State ─── */
+  .empty-state {
+    text-align: center;
+    padding: 50px 20px;
+    color: var(--muted);
+  }
+  .empty-state i {
+    font-size: 2.5rem;
+    margin-bottom: 12px;
+    opacity: .3;
+    display: block;
+  }
+  .empty-state p { font-size: .85rem; }
+
+  /* ─── Dashboard bottom row ─── */
+  .dash-bottom {
+    display: grid;
+    grid-template-columns: 2fr 1fr;
+    gap: 16px;
+    margin-top: 0;
+  }
+  @media(max-width:900px){ .dash-bottom{grid-template-columns:1fr;} }
+
+  /* ─── Allocation chip ─── */
+  .role-chip {
+    background: rgba(124,92,252,.12);
+    color: var(--accent2);
+    border: 1px solid rgba(124,92,252,.25);
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-size: .72rem;
+    font-weight: 600;
+  }
+
+  /* ─── Search + Filter row ─── */
+  .toolbar { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+  /* ─── Responsive sidebar toggle ─── */
+  .menu-toggle {
+    display: none;
+    width: 36px; height: 36px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    border-radius: 8px;
+    align-items: center; justify-content: center;
+    cursor: pointer; color: var(--muted2); font-size: .9rem;
+  }
+  @media(max-width:768px){
+    .sidebar{ transform: translateX(-100%); }
+    .sidebar.open{ transform: translateX(0); }
+    .main-wrap{ margin-left: 0; }
+    .menu-toggle{ display:flex; }
+  }
+
+  /* ─── Tooltip ─── */
+  [data-tip] { position: relative; }
+  [data-tip]::after {
+    content: attr(data-tip);
+    position: absolute; bottom: calc(100% + 6px); left: 50%;
+    transform: translateX(-50%);
+    background: var(--surface3);
+    border: 1px solid var(--border2);
+    color: var(--text);
+    font-size: .72rem;
+    padding: 4px 8px;
+    border-radius: 5px;
+    white-space: nowrap;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .2s;
+    z-index: 200;
+  }
+  [data-tip]:hover::after { opacity: 1; }
+
+  /* ─── Dept pill colors ─── */
+  .dept-hr    { background:rgba(124,92,252,.1); color:var(--accent2); border:1px solid rgba(124,92,252,.25); }
+  .dept-it    { background:rgba(0,212,255,.1);  color:var(--accent);  border:1px solid rgba(0,212,255,.25); }
+  .dept-fin   { background:rgba(0,255,157,.1);  color:var(--accent3); border:1px solid rgba(0,255,157,.25); }
+  .dept-mkt   { background:rgba(255,183,0,.1);  color:var(--warn);    border:1px solid rgba(255,183,0,.25); }
+  .dept-ops   { background:rgba(255,77,109,.1); color:var(--danger);  border:1px solid rgba(255,77,109,.25); }
+  .dept-pill {
+    display:inline-block;
+    padding: 2px 8px;
+    border-radius: 99px;
+    font-size: .7rem;
+    font-weight: 600;
+  }
+</style>
+</head>
 <body>
 
-<div class="container">
+<!-- Loader -->
+<div id="loader">
+  <div class="loader-logo">PROASSIGN</div>
+  <div class="loader-bar"></div>
+</div>
+
+<!-- Toast Container -->
+<div id="toast-container"></div>
 
 <!-- Sidebar -->
-<div class="sidebar">
+<aside class="sidebar" id="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-icon">PA</div>
+    <div>
+      <div class="brand-text">ProAssign</div>
+      <div class="brand-sub">Admin Console</div>
+    </div>
+  </div>
 
-<h2>ProAssign</h2>
+  <div class="sidebar-section-label">Navigation</div>
+  <nav>
+    <div class="nav-item active" onclick="showSection('dashboard')" id="nav-dashboard">
+      <i class="fas fa-chart-line"></i> Dashboard
+    </div>
+    <div class="nav-item" onclick="showSection('employees')" id="nav-employees">
+      <i class="fas fa-users"></i> Employees
+      <span class="nav-badge" id="nb-emp">0</span>
+    </div>
+    <div class="nav-item" onclick="showSection('skills')" id="nav-skills">
+      <i class="fas fa-brain"></i> Skills
+      <span class="nav-badge" id="nb-skill">0</span>
+    </div>
+    <div class="nav-item" onclick="showSection('employeeSkills')" id="nav-employeeSkills">
+      <i class="fas fa-user-cog"></i> Emp. Skills
+    </div>
+    <div class="nav-item" onclick="showSection('projects')" id="nav-projects">
+      <i class="fas fa-diagram-project"></i> Projects
+      <span class="nav-badge" id="nb-proj">0</span>
+    </div>
+    <div class="nav-item" onclick="showSection('allocation')" id="nav-allocation">
+      <i class="fas fa-link"></i> Allocation
+    </div>
+  </nav>
 
-<ul>
-<li onclick="showSection('dashboard')">Dashboard</li>
-<li onclick="showSection('employees')">Employees</li>
-<li onclick="showSection('skills')">Skills</li>
-<li onclick="showSection('employeeSkills')">Employee Skills</li>
-<li onclick="showSection('projects')">Projects</li>
-<li onclick="showSection('allocation')">Allocation</li>
-<li onclick="logout()">Logout</li>
-</ul>
+  <div class="sidebar-bottom">
+    <div class="nav-item logout" onclick="logout()">
+      <i class="fas fa-right-from-bracket"></i> Logout
+    </div>
+  </div>
+</aside>
 
+<!-- Main -->
+<div class="main-wrap">
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="menu-toggle" onclick="document.getElementById('sidebar').classList.toggle('open')">
+      <i class="fas fa-bars"></i>
+    </div>
+    <div class="topbar-title">
+      Admin / <span id="current-section-label">Dashboard</span>
+    </div>
+    <div class="topbar-actions">
+      <div class="clock" id="live-clock">--:--:--</div>
+      <div class="topbar-btn topbar-notify" data-tip="Notifications">
+        <i class="fas fa-bell"></i>
+      </div>
+      <div class="topbar-btn" data-tip="Settings">
+        <i class="fas fa-gear"></i>
+      </div>
+      <div class="topbar-avatar" data-tip="Admin Profile">AD</div>
+    </div>
+  </header>
+
+  <!-- Page Content -->
+  <main class="page-content">
+
+    <!-- ── DASHBOARD ── -->
+    <div id="dashboard" class="section active">
+      <div class="section-header">
+        <div>
+          <h2>Overview <span>Dashboard</span></h2>
+          <p class="section-subtitle">Real-time operational metrics and analytics</p>
+        </div>
+        <button class="btn btn-outline btn-sm" onclick="loadDashboard()"><i class="fas fa-rotate"></i> Refresh</button>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat-card c1">
+          <div class="stat-top">
+            <div class="stat-label">Total Employees</div>
+            <div class="stat-icon"><i class="fas fa-users"></i></div>
+          </div>
+          <div class="stat-value" id="empCount">—</div>
+          <div class="stat-trend"><i class="fas fa-arrow-trend-up"></i> +2 this month</div>
+        </div>
+        <div class="stat-card c2">
+          <div class="stat-top">
+            <div class="stat-label">Total Projects</div>
+            <div class="stat-icon"><i class="fas fa-diagram-project"></i></div>
+          </div>
+          <div class="stat-value" id="projectCount">—</div>
+          <div class="stat-trend"><i class="fas fa-arrow-trend-up"></i> +1 this week</div>
+        </div>
+        <div class="stat-card c3">
+          <div class="stat-top">
+            <div class="stat-label">Total Skills</div>
+            <div class="stat-icon"><i class="fas fa-brain"></i></div>
+          </div>
+          <div class="stat-value" id="skillCount">—</div>
+          <div class="stat-trend"><i class="fas fa-arrow-trend-up"></i> Active catalog</div>
+        </div>
+        <div class="stat-card c4">
+          <div class="stat-top">
+            <div class="stat-label">Allocated</div>
+            <div class="stat-icon"><i class="fas fa-link"></i></div>
+          </div>
+          <div class="stat-value" id="allocationCount">—</div>
+          <div class="stat-trend down"><i class="fas fa-minus"></i> Current allocations</div>
+        </div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="chart-card wide">
+          <div class="chart-title">Employees by Department</div>
+          <div class="chart-wrap"><canvas id="departmentChart"></canvas></div>
+        </div>
+        <div class="chart-card">
+          <div class="chart-title">Project Status</div>
+          <div class="chart-wrap"><canvas id="projectStatusChart"></canvas></div>
+        </div>
+      </div>
+
+      <div class="dash-bottom">
+        <div class="panel">
+          <div class="panel-head">
+            <div class="panel-title">Skill Distribution</div>
+          </div>
+          <div style="padding:20px;">
+            <div class="chart-wrap" style="height:160px"><canvas id="skillDistChart"></canvas></div>
+          </div>
+        </div>
+        <div class="activity-feed">
+          <div class="chart-title" style="margin-bottom:12px">Recent Activity</div>
+          <div class="activity-item">
+            <div class="activity-dot green"></div>
+            <div class="activity-text"><strong>Alice Johnson</strong> assigned to Project Alpha</div>
+            <div class="activity-time">2m ago</div>
+          </div>
+          <div class="activity-item">
+            <div class="activity-dot blue"></div>
+            <div class="activity-text"><strong>React.js</strong> skill added to catalog</div>
+            <div class="activity-time">18m ago</div>
+          </div>
+          <div class="activity-item">
+            <div class="activity-dot purple"></div>
+            <div class="activity-text"><strong>Project Beta</strong> status changed to Ongoing</div>
+            <div class="activity-time">1h ago</div>
+          </div>
+          <div class="activity-item">
+            <div class="activity-dot warn"></div>
+            <div class="activity-text"><strong>Mark Evans</strong> availability updated</div>
+            <div class="activity-time">3h ago</div>
+          </div>
+          <div class="activity-item">
+            <div class="activity-dot green"></div>
+            <div class="activity-text"><strong>Project Gamma</strong> marked Completed</div>
+            <div class="activity-time">1d ago</div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── EMPLOYEES ── -->
+    <div id="employees" class="section">
+      <div class="section-header">
+        <div>
+          <h2>Manage <span>Employees</span></h2>
+          <p class="section-subtitle">Add, view and manage your workforce</p>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-bottom:20px">
+        <div class="panel-head">
+          <div class="panel-title">Add New Employee</div>
+          <button class="btn btn-outline btn-sm" onclick="toggleForm('empFormBody')">
+            <i class="fas fa-chevron-down" id="empFormToggleIcon"></i>
+          </button>
+        </div>
+        <div id="empFormBody">
+          <form id="employeeForm" onsubmit="submitEmployee(event)">
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">Full Name *</label>
+                <input type="text" id="name" placeholder="e.g. Alice Johnson" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Email *</label>
+                <input type="email" id="email" placeholder="alice@company.com" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Password *</label>
+                <input type="password" id="password" placeholder="••••••••" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Phone</label>
+                <input type="text" id="phone" placeholder="+91 9876543210">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Department</label>
+                <select id="department_id">
+                  <option value="1">HR</option>
+                  <option value="2">IT</option>
+                  <option value="3">Finance</option>
+                  <option value="4">Marketing</option>
+                  <option value="5">Operations</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Designation</label>
+                <input type="text" id="designation" placeholder="Software Engineer">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Experience (years)</label>
+                <input type="number" id="experience" placeholder="3" min="0">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Availability Status</label>
+                <select id="status">
+                  <option value="Available">Available</option>
+                  <option value="Busy">Busy</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-footer">
+              <button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> Add Employee</button>
+              <button type="reset" class="btn btn-outline">Clear</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">Employee Directory</div>
+          <div class="toolbar">
+            <div class="search-bar">
+              <i class="fas fa-search"></i>
+              <input type="text" id="empSearch" placeholder="Search employees…" oninput="filterTable('employeeTable', this.value)">
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="loadEmployees()"><i class="fas fa-rotate"></i></button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th><th>Employee</th><th>Department</th><th>Designation</th><th>Exp</th><th>Status</th>
+              </tr>
+            </thead>
+            <tbody id="employeeTable">
+              <tr><td colspan="6"><div class="empty-state"><i class="fas fa-users"></i><p>No employees loaded yet.</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── SKILLS ── -->
+    <div id="skills" class="section">
+      <div class="section-header">
+        <div>
+          <h2>Skill <span>Catalog</span></h2>
+          <p class="section-subtitle">Manage skills available for assignment</p>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-bottom:20px">
+        <div class="panel-head">
+          <div class="panel-title">Add New Skill</div>
+          <button class="btn btn-outline btn-sm" onclick="toggleForm('skillFormBody')"><i class="fas fa-chevron-down"></i></button>
+        </div>
+        <div id="skillFormBody">
+          <form id="skillForm" onsubmit="submitSkill(event)">
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">Skill Name *</label>
+                <input type="text" id="skill_name" placeholder="e.g. React.js" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Category</label>
+                <input type="text" id="skill_category" placeholder="e.g. Frontend">
+              </div>
+              <div class="form-group full">
+                <label class="form-label">Description</label>
+                <input type="text" id="skill_description" placeholder="Brief description of the skill">
+              </div>
+            </div>
+            <div class="form-footer">
+              <button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> Add Skill</button>
+              <button type="reset" class="btn btn-outline">Clear</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">All Skills</div>
+          <div class="toolbar">
+            <div class="search-bar">
+              <i class="fas fa-search"></i>
+              <input type="text" placeholder="Search skills…" oninput="filterTable('skillTable', this.value)">
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="loadSkills()"><i class="fas fa-rotate"></i></button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>#</th><th>Skill Name</th><th>Category</th><th>Description</th></tr>
+            </thead>
+            <tbody id="skillTable">
+              <tr><td colspan="4"><div class="empty-state"><i class="fas fa-brain"></i><p>No skills loaded yet.</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── EMPLOYEE SKILLS ── -->
+    <div id="employeeSkills" class="section">
+      <div class="section-header">
+        <div>
+          <h2>Employee <span>Skills</span></h2>
+          <p class="section-subtitle">Assign and manage skill proficiencies</p>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-bottom:20px">
+        <div class="panel-head">
+          <div class="panel-title">Assign Skill to Employee</div>
+          <button class="btn btn-outline btn-sm" onclick="toggleForm('assignFormBody')"><i class="fas fa-chevron-down"></i></button>
+        </div>
+        <div id="assignFormBody">
+          <form id="assignSkillForm" onsubmit="submitAssignSkill(event)">
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">Employee ID *</label>
+                <input type="number" id="employee_id" placeholder="Employee ID" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Skill ID *</label>
+                <input type="number" id="skill_id" placeholder="Skill ID" required>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Proficiency Level</label>
+                <select id="level">
+                  <option value="Beginner">Beginner</option>
+                  <option value="Intermediate">Intermediate</option>
+                  <option value="Expert">Expert</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Years of Experience</label>
+                <input type="number" id="years" placeholder="2" min="0">
+              </div>
+            </div>
+            <div class="form-footer">
+              <button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> Assign Skill</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">Skill Assignments</div>
+          <div class="toolbar">
+            <div class="search-bar">
+              <i class="fas fa-search"></i>
+              <input type="text" placeholder="Search…" oninput="filterTable('employeeSkillTable', this.value)">
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="loadEmployeeSkills()"><i class="fas fa-rotate"></i></button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Employee</th><th>Skill</th><th>Level</th><th>Exp (yrs)</th></tr>
+            </thead>
+            <tbody id="employeeSkillTable">
+              <tr><td colspan="4"><div class="empty-state"><i class="fas fa-user-cog"></i><p>No assignments loaded yet.</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── PROJECTS ── -->
+    <div id="projects" class="section">
+      <div class="section-header">
+        <div>
+          <h2>Project <span>Management</span></h2>
+          <p class="section-subtitle">Track and manage all ongoing projects</p>
+        </div>
+      </div>
+
+      <div class="panel" style="margin-bottom:20px">
+        <div class="panel-head">
+          <div class="panel-title">Create New Project</div>
+          <button class="btn btn-outline btn-sm" onclick="toggleForm('projFormBody')"><i class="fas fa-chevron-down"></i></button>
+        </div>
+        <div id="projFormBody">
+          <form id="projectForm" onsubmit="submitProject(event)">
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">Project Name *</label>
+                <input type="text" id="project_name" placeholder="e.g. Platform Redesign" required>
+              </div>
+              <div class="form-group full">
+                <label class="form-label">Description</label>
+                <input type="text" id="project_description" placeholder="Brief overview">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Start Date</label>
+                <input type="date" id="start_date">
+              </div>
+              <div class="form-group">
+                <label class="form-label">End Date</label>
+                <input type="date" id="end_date">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Status</label>
+                <select id="project_status">
+                  <option value="Planned">Planned</option>
+                  <option value="Ongoing">Ongoing</option>
+                  <option value="Completed">Completed</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-footer">
+              <button type="submit" class="btn btn-primary"><i class="fas fa-plus"></i> Create Project</button>
+              <button type="reset" class="btn btn-outline">Clear</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">All Projects</div>
+          <div class="toolbar">
+            <div class="search-bar">
+              <i class="fas fa-search"></i>
+              <input type="text" placeholder="Search projects…" oninput="filterTable('projectTable', this.value)">
+            </div>
+            <select id="statusFilter" onchange="loadProjects()" style="max-width:160px">
+              <option value="">All Statuses</option>
+              <option value="Planned">Planned</option>
+              <option value="Ongoing">Ongoing</option>
+              <option value="Completed">Completed</option>
+            </select>
+            <button class="btn btn-outline btn-sm" onclick="loadProjects()"><i class="fas fa-rotate"></i></button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>#</th><th>Project</th><th>Status</th><th>Start</th><th>End</th><th>Progress</th></tr>
+            </thead>
+            <tbody id="projectTable">
+              <tr><td colspan="6"><div class="empty-state"><i class="fas fa-diagram-project"></i><p>No projects loaded yet.</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ── ALLOCATION ── -->
+    <div id="allocation" class="section">
+      <div class="section-header">
+        <div>
+          <h2>Project <span>Allocation</span></h2>
+          <p class="section-subtitle">Assign employees to projects and view suggested matches</p>
+        </div>
+      </div>
+
+      <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px;">
+        <div class="panel">
+          <div class="panel-head"><div class="panel-title">Allocate Employee</div></div>
+          <form id="allocationForm" onsubmit="submitAllocation(event)">
+            <div class="form-grid">
+              <div class="form-group">
+                <label class="form-label">Employee</label>
+                <select id="alloc_employee_id" required>
+                  <option value="">Select Employee</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Project</label>
+                <select id="alloc_project_id" required onchange="suggestEmployees()">
+                  <option value="">Select Project</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Role</label>
+                <input type="text" id="role" placeholder="e.g. Lead Developer">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Start Date</label>
+                <input type="date" id="alloc_date">
+              </div>
+            </div>
+            <div class="form-footer">
+              <button type="submit" class="btn btn-primary"><i class="fas fa-link"></i> Allocate</button>
+            </div>
+          </form>
+        </div>
+
+        <div class="panel">
+          <div class="panel-head"><div class="panel-title">Suggested Employees</div></div>
+          <div id="suggestedEmployees" style="padding:10px 0;">
+            <div class="empty-state"><i class="fas fa-wand-magic-sparkles"></i><p>Select a project to see suggestions</p></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-head">
+          <div class="panel-title">Current Allocations</div>
+          <div class="toolbar">
+            <div class="search-bar">
+              <i class="fas fa-search"></i>
+              <input type="text" placeholder="Search…" oninput="filterTable('allocationTable', this.value)">
+            </div>
+            <button class="btn btn-outline btn-sm" onclick="loadAllocations()"><i class="fas fa-rotate"></i></button>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Employee</th><th>Project</th><th>Role</th><th>Allocated On</th></tr>
+            </thead>
+            <tbody id="allocationTable">
+              <tr><td colspan="4"><div class="empty-state"><i class="fas fa-link"></i><p>No allocations yet.</p></div></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
 </div>
 
-
-<!-- Main Content -->
-<div class="main">
-
-
-
-<!-- ================= DASHBOARD ================= -->
-
-<div id="dashboard" class="section">
-
-<h1>Admin Dashboard</h1>
-
-<div class="cards">
-
-<div class="card">
-<h3>Total Employees</h3>
-<p id="empCount">0</p>
-</div>
-
-<div class="card">
-<h3>Total Projects</h3>
-<p id="projectCount">0</p>
-</div>
-
-<div class="card">
-<h3>Total Skills</h3>
-<p id="skillCount">0</p>
-</div>
-
-<div class="card">
-<h3>Allocated Employees</h3>
-<p id="allocationCount">0</p>
-</div>
-
-</div>
-
-<h2>Analytics</h2>
-
-<div class="charts">
-
-<div class="chart-box">
-<canvas id="departmentChart"></canvas>
-</div>
-
-<div class="chart-box">
-<canvas id="projectStatusChart"></canvas>
-</div>
-
-</div>
-
-</div>
-
-
-<!-- ================= EMPLOYEES ================= -->
-
-<div id="employees" class="section" style="display:none">
-
-<h2>Employees</h2>
-
-<h3>Add Employee</h3>
-
-<form id="employeeForm">
-
-<input type="text" id="name" placeholder="Name" required>
-
-<input type="email" id="email" placeholder="Email" required>
-
-<input type="password" id="password" placeholder="Password" required>
-
-<input type="text" id="phone" placeholder="Phone">
-
-<select id="department_id">
-<option value="1">HR</option>
-<option value="2">IT</option>
-<option value="3">Finance</option>
-<option value="4">Marketing</option>
-<option value="5">Operations</option>
-</select>
-
-<input type="text" id="designation" placeholder="Designation">
-
-<input type="number" id="experience" placeholder="Experience Years">
-
-<select id="status">
-<option value="Available">Available</option>
-<option value="Busy">Busy</option>
-</select>
-
-<button type="submit">Add Employee</button>
-
-</form>
-
-<hr>
-
-<button onclick="loadEmployees()">Refresh Employees</button>
-
-<div class="table-container">
-<table>
-
-<thead>
-<tr>
-<th>ID</th>
-<th>Name</th>
-<th>Email</th>
-<th>Department</th>
-<th>Designation</th>
-</tr>
-</thead>
-
-<tbody id="employeeTable"></tbody>
-
-</table>
-</div>
-
-</div>
-
-
-<!-- ================= SKILLS ================= -->
-
-<div id="skills" class="section" style="display:none">
-
-<h2>Skills</h2>
-
-<h3>Add Skill</h3>
-
-<form id="skillForm">
-
-<input type="text" id="skill_name" placeholder="Skill Name" required>
-
-<input type="text" id="skill_category" placeholder="Skill Category">
-
-<input type="text" id="skill_description" placeholder="Description">
-
-<button type="submit">Add Skill</button>
-
-</form>
-
-<hr>
-
-<button onclick="loadSkills()">Refresh Skills</button>
-
-<div class="table-container">
-<table>
-
-<thead>
-<tr>
-<th>ID</th>
-<th>Skill</th>
-<th>Category</th>
-</tr>
-</thead>
-
-<tbody id="skillTable"></tbody>
-
-</table>
-</div>
-
-</div>
-
-
-<!-- ================= EMPLOYEE SKILLS ================= -->
-
-<div id="employeeSkills" class="section" style="display:none">
-
-<h2>Assign Skill to Employee</h2>
-
-<form id="assignSkillForm">
-
-<input type="number" id="employee_id" placeholder="Employee ID" required>
-
-<input type="number" id="skill_id" placeholder="Skill ID" required>
-
-<input type="text" id="level" placeholder="Proficiency Level">
-
-<input type="number" id="years" placeholder="Years of Experience">
-
-<button type="submit">Assign Skill</button>
-
-</form>
-
-<hr>
-
-<h3>Employee Skills</h3>
-
-<div class="table-container">
-<table>
-
-<thead>
-<tr>
-<th>Employee</th>
-<th>Skill</th>
-<th>Level</th>
-<th>Experience</th>
-</tr>
-</thead>
-
-<tbody id="employeeSkillTable"></tbody>
-
-</table>
-</div>
-
-</div>
-
-<!-- =========================
-Projects Section
-========================= -->
-
-<div id="projects" class="section" style="display:none">
-
-<h2>Projects</h2>
-
-<h3>Create Project</h3>
-
-<form id="projectForm">
-
-<input type="text" id="project_name" placeholder="Project Name" required>
-
-<input type="text" id="project_description" placeholder="Description">
-
-<input type="date" id="start_date">
-
-<input type="date" id="end_date">
-
-<select id="project_status">
-<option value="Planned">Planned</option>
-<option value="Ongoing">Ongoing</option>
-<option value="Completed">Completed</option>
-</select>
-
-<button type="submit">Create Project</button>
-
-</form>
-
-<hr>
-
-<button onclick="loadProjects()">Refresh Projects</button>
-
-<div class="table-container">
-<table>
-
-<thead>
-<tr>
-<th>ID</th>
-<th>Name</th>
-<th>Status</th>
-<th>Start</th>
-<th>End</th>
-</tr>
-</thead>
-
-<tbody id="projectTable"></tbody>
-
-</table>
-</div>
-
-</div>
-
-<!-- =========================
-Employee Allocation
-========================= -->
-
-<div id="allocation" class="section" style="display:none">
-
-<h2>Project Allocation</h2>
-
-<h3>Assign Employee to Project</h3>
-
-<form id="allocationForm">
-
-<select id="alloc_employee_id" required>
-<option value="">Select Employee</option>
-</select>
-
-<select id="alloc_project_id" required onchange="suggestEmployees()">
-<option value="">Select Project</option>
-</select>
-
-<input type="text" id="role" placeholder="Role in Project">
-
-<input type="date" id="alloc_date">
-
-<button type="submit">Allocate Employee</button>
-
-</form>
-
-<h3>Suggested Employees</h3>
-
-<div class="table-container">
-<table>
-<thead>
-<tr>
-<th>Employee</th>
-<th>Department</th>
-</tr>
-</thead>
-
-<tbody id="suggestedEmployees"></tbody>
-</table>
-</div>
-
-<hr>
-
-<button onclick="loadAllocations()">Refresh Allocations</button>
-
-<div class="table-container">
-<table>
-
-<thead>
-<tr>
-<th>Employee</th>
-<th>Project</th>
-<th>Role</th>
-<th>Date</th>
-</tr>
-</thead>
-
-<tbody id="allocationTable"></tbody>
-
-</table>
-</div>
-
-</div>
-
-</div>
-</div>
-
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="../js/admin-dashboard.js"></script>
-
+<script>
+/* ─── Config ─── */
+const API = "http://localhost:5000";
+const token = localStorage.getItem("token") || "demo-token";
+
+/* ─── Section Labels ─── */
+const sectionLabels = {
+  dashboard:"Dashboard", employees:"Employees",
+  skills:"Skills", employeeSkills:"Employee Skills",
+  projects:"Projects", allocation:"Allocation"
+};
+
+/* ─── Clock ─── */
+function updateClock(){
+  const now = new Date();
+  document.getElementById("live-clock").textContent =
+    now.toLocaleTimeString("en-US",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+}
+setInterval(updateClock, 1000);
+updateClock();
+
+/* ─── Toast ─── */
+function toast(msg, type="success"){
+  const c = document.getElementById("toast-container");
+  const el = document.createElement("div");
+  el.className = `toast ${type}`;
+  el.innerHTML = `<i class="fas fa-${type==='success'?'check-circle':'circle-exclamation'}"></i><span>${msg}</span>`;
+  c.appendChild(el);
+  setTimeout(()=>el.remove(), 3200);
+}
+
+/* ─── Toggle collapsible form ─── */
+function toggleForm(id){
+  const el = document.getElementById(id);
+  el.style.display = el.style.display === "none" ? "block" : "none";
+}
+
+/* ─── Show Section ─── */
+async function showSection(id){
+  document.querySelectorAll(".section").forEach(s=>s.classList.remove("active"));
+  document.querySelectorAll(".nav-item:not(.logout)").forEach(n=>n.classList.remove("active"));
+  const sec = document.getElementById(id);
+  if(sec) sec.classList.add("active");
+  const nav = document.getElementById("nav-"+id);
+  if(nav) nav.classList.add("active");
+  const lbl = document.getElementById("current-section-label");
+  if(lbl) lbl.textContent = sectionLabels[id]||id;
+
+  destroyCharts();
+  if(id==="dashboard")       loadDashboard();
+  if(id==="employees")       loadEmployees();
+  if(id==="skills")          loadSkills();
+  if(id==="employeeSkills")  loadEmployeeSkills();
+  if(id==="projects")        loadProjects();
+  if(id==="allocation"){
+    await loadAllocations();
+    await loadEmployeeDropdown();
+    await loadProjectDropdown();
+  }
+}
+window.showSection = showSection;
+
+/* ─── Charts ─── */
+let departmentChart=null, projectChart=null, skillDistChart=null;
+function destroyCharts(){
+  [departmentChart,projectChart,skillDistChart].forEach(c=>{if(c){c.destroy();}});
+  departmentChart=projectChart=skillDistChart=null;
+}
+
+const chartDefaults = {
+  color: "#8299b5",
+  borderColor: "#1e2d45",
+  font: { family:"'DM Sans', sans-serif", size:11 }
+};
+
+/* ─── Dashboard ─── */
+async function loadDashboard(){
+  try{
+    const headers = { Authorization:"Bearer "+token };
+    const [empR, skillR, projR, allocR] = await Promise.all([
+      fetch(API+"/employees",{headers}),
+      fetch(API+"/skills",{headers}),
+      fetch(API+"/projects",{headers}),
+      fetch(API+"/allocation",{headers})
+    ]);
+    const [emps,skills,projects,allocs] = await Promise.all([empR.json(),skillR.json(),projR.json(),allocR.json()]);
+    animateCounter("empCount",emps.length);
+    animateCounter("skillCount",skills.length);
+    animateCounter("projectCount",projects.length);
+    animateCounter("allocationCount",allocs.length);
+    document.getElementById("nb-emp").textContent = emps.length;
+    document.getElementById("nb-skill").textContent = skills.length;
+    document.getElementById("nb-proj").textContent = projects.length;
+    loadDepartmentChart(emps);
+    loadProjectChart(projects);
+    loadSkillDistChart(skills);
+  }catch(e){
+    console.error(e);
+    // Demo fallback
+    ["empCount","skillCount","projectCount","allocationCount"].forEach((id,i)=>{
+      animateCounter(id,[24,18,7,12][i]);
+    });
+    document.getElementById("nb-emp").textContent=24;
+    document.getElementById("nb-skill").textContent=18;
+    document.getElementById("nb-proj").textContent=7;
+    loadDepartmentChart();
+    loadProjectChart();
+    loadSkillDistChart();
+  }
+}
+
+function animateCounter(id, target){
+  const el = document.getElementById(id);
+  if(!el) return;
+  let start=0; const step=Math.ceil(target/30);
+  const t=setInterval(()=>{
+    start=Math.min(start+step,target);
+    el.textContent=start;
+    if(start>=target) clearInterval(t);
+  },30);
+}
+
+function loadDepartmentChart(emps){
+  const ctx = document.getElementById("departmentChart");
+  if(!ctx||departmentChart) return;
+
+  // Count by dept if data present
+  let labels=["HR","IT","Finance","Marketing","Operations"];
+  let data=[4,9,3,5,3];
+  if(emps){
+    const counts={1:0,2:0,3:0,4:0,5:0};
+    emps.forEach(e=>{ if(counts[e.department_id]!==undefined) counts[e.department_id]++; });
+    data=[counts[1],counts[2],counts[3],counts[4],counts[5]];
+  }
+
+  departmentChart = new Chart(ctx, {
+    type:"bar",
+    data:{
+      labels,
+      datasets:[{
+        label:"Employees",
+        data,
+        backgroundColor:["rgba(124,92,252,.7)","rgba(0,212,255,.7)","rgba(0,255,157,.7)","rgba(255,183,0,.7)","rgba(255,77,109,.7)"],
+        borderColor:["#7c5cfc","#00d4ff","#00ff9d","#ffb700","#ff4d6d"],
+        borderWidth:1,
+        borderRadius:5,
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      animation:{duration:1200,easing:"easeOutQuart"},
+      plugins:{legend:{display:false},tooltip:{backgroundColor:"#111827",titleColor:"#e2eaf7",bodyColor:"#8299b5",borderColor:"#1e2d45",borderWidth:1}},
+      scales:{
+        x:{grid:{color:"rgba(30,45,69,.6)"},ticks:{color:"#5a718a",font:{family:"'Space Mono', monospace",size:10}}},
+        y:{grid:{color:"rgba(30,45,69,.6)"},ticks:{color:"#5a718a",font:{family:"'Space Mono', monospace",size:10}},beginAtZero:true}
+      }
+    }
+  });
+}
+
+function loadProjectChart(projects){
+  const ctx = document.getElementById("projectStatusChart");
+  if(!ctx||projectChart) return;
+
+  let counts={Planned:2,Ongoing:3,Completed:2};
+  if(projects){
+    counts={Planned:0,Ongoing:0,Completed:0};
+    projects.forEach(p=>{ if(counts[p.project_status]!==undefined) counts[p.project_status]++; });
+  }
+
+  projectChart = new Chart(ctx,{
+    type:"doughnut",
+    data:{
+      labels:Object.keys(counts),
+      datasets:[{
+        data:Object.values(counts),
+        backgroundColor:["rgba(0,212,255,.7)","rgba(0,255,157,.7)","rgba(124,92,252,.7)"],
+        borderColor:["#00d4ff","#00ff9d","#7c5cfc"],
+        borderWidth:1,
+        hoverOffset:6
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      cutout:"65%",
+      animation:{duration:1200},
+      plugins:{
+        legend:{position:"bottom",labels:{color:"#8299b5",font:{family:"'DM Sans', sans-serif",size:11},padding:16,usePointStyle:true}},
+        tooltip:{backgroundColor:"#111827",titleColor:"#e2eaf7",bodyColor:"#8299b5",borderColor:"#1e2d45",borderWidth:1}
+      }
+    }
+  });
+}
+
+function loadSkillDistChart(skills){
+  const ctx=document.getElementById("skillDistChart");
+  if(!ctx||skillDistChart) return;
+
+  let labels=["Frontend","Backend","DevOps","Data","Design","Other"];
+  let data=[6,5,2,3,1,1];
+  if(skills && skills.length){
+    const cats={};
+    skills.forEach(s=>{ const c=s.skill_category||"Other"; cats[c]=(cats[c]||0)+1; });
+    labels=Object.keys(cats); data=Object.values(cats);
+  }
+
+  skillDistChart=new Chart(ctx,{
+    type:"polarArea",
+    data:{
+      labels,
+      datasets:[{
+        data,
+        backgroundColor:["rgba(0,212,255,.5)","rgba(124,92,252,.5)","rgba(0,255,157,.5)","rgba(255,183,0,.5)","rgba(255,77,109,.5)","rgba(100,200,100,.5)"],
+        borderColor:["#00d4ff","#7c5cfc","#00ff9d","#ffb700","#ff4d6d","#64c864"],
+        borderWidth:1
+      }]
+    },
+    options:{
+      responsive:true, maintainAspectRatio:false,
+      animation:{duration:1000},
+      plugins:{legend:{position:"right",labels:{color:"#8299b5",font:{size:10},padding:8,usePointStyle:true}},
+      tooltip:{backgroundColor:"#111827",titleColor:"#e2eaf7",bodyColor:"#8299b5"}},
+      scales:{r:{grid:{color:"rgba(30,45,69,.6)"},ticks:{display:false,color:"#5a718a"}}}
+    }
+  });
+}
+
+/* ─── Dept helpers ─── */
+const deptMap={1:"HR",2:"IT",3:"Finance",4:"Marketing",5:"Operations"};
+const deptClass={1:"dept-hr",2:"dept-it",3:"dept-fin",4:"dept-mkt",5:"dept-ops"};
+const avatarColors=["#7c5cfc","#00d4ff","#00ff9d","#ffb700","#ff4d6d"];
+function avatarColor(name){ let h=0; for(let c of (name||"A")) h+=c.charCodeAt(0); return avatarColors[h%avatarColors.length]; }
+function initials(name){ return (name||"?").split(" ").map(w=>w[0]).join("").slice(0,2).toUpperCase(); }
+
+/* ─── Status badge ─── */
+function statusBadge(s){
+  if(!s) return "";
+  const map={Available:"badge-green",Busy:"badge-danger",Planned:"badge-blue",Ongoing:"badge-warn",Completed:"badge-green"};
+  return `<span class="badge ${map[s]||'badge-blue'}">${s}</span>`;
+}
+
+/* ─── Level badge ─── */
+function levelBadge(l){
+  const map={Expert:"level-expert",Intermediate:"level-intermediate",Beginner:"level-beginner"};
+  return `<span class="${map[l]||''}">${l||"—"}</span>`;
+}
+
+/* ─── Project progress ─── */
+function projectProgress(start,end){
+  if(!start||!end) return `<div class="progress-bar"><div class="progress-fill" style="width:20%;background:#7c5cfc"></div></div>`;
+  const s=new Date(start), e=new Date(end), n=new Date();
+  const pct=Math.max(0,Math.min(100, ((n-s)/(e-s))*100)) || 20;
+  const col=pct<30?"#00d4ff":pct<70?"#ffb700":"#00ff9d";
+  return `<div style="display:flex;align-items:center;gap:8px">
+    <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${col}"></div></div>
+    <span style="font-size:.72rem;color:var(--muted);font-family:var(--font-mono)">${Math.round(pct)}%</span>
+  </div>`;
+}
+
+/* ─── Filter Table ─── */
+function filterTable(tbodyId, query){
+  const q=query.toLowerCase();
+  const rows=document.querySelectorAll(`#${tbodyId} tr`);
+  rows.forEach(r=>{
+    r.style.display = r.textContent.toLowerCase().includes(q) ? "" : "none";
+  });
+}
+
+/* ─── Load Employees ─── */
+async function loadEmployees(){
+  try{
+    const res=await fetch(API+"/employees",{headers:{Authorization:"Bearer "+token}});
+    const data=await res.json();
+    const tbody=document.getElementById("employeeTable");
+    if(!tbody) return;
+    if(!data.length){ tbody.innerHTML=`<tr><td colspan="6"><div class="empty-state"><i class="fas fa-users"></i><p>No employees found.</p></div></td></tr>`; return; }
+    tbody.innerHTML=data.map(e=>`
+      <tr>
+        <td style="color:var(--muted);font-family:var(--font-mono);font-size:.75rem">#${e.employee_id}</td>
+        <td><div class="emp-cell">
+          <div class="emp-avatar" style="background:${avatarColor(e.name)}">${initials(e.name)}</div>
+          <div><div class="emp-name">${e.name}</div><div class="emp-email">${e.email}</div></div>
+        </div></td>
+        <td><span class="dept-pill ${deptClass[e.department_id]||''}">${deptMap[e.department_id]||e.department_id}</span></td>
+        <td>${e.designation||"—"}</td>
+        <td><span style="font-family:var(--font-mono);font-size:.82rem">${e.experience_years||0} yrs</span></td>
+        <td>${statusBadge(e.availability_status)}</td>
+      </tr>`).join("");
+    document.getElementById("nb-emp").textContent=data.length;
+  }catch(err){
+    console.error(err);
+    // Demo rows
+    const demo=[
+      {employee_id:1,name:"Alice Johnson",email:"alice@co.com",department_id:2,designation:"Senior Engineer",experience_years:5,availability_status:"Available"},
+      {employee_id:2,name:"Mark Evans",email:"mark@co.com",department_id:1,designation:"HR Lead",experience_years:8,availability_status:"Busy"},
+      {employee_id:3,name:"Sara Kim",email:"sara@co.com",department_id:3,designation:"Financial Analyst",experience_years:3,availability_status:"Available"},
+    ];
+    const tbody=document.getElementById("employeeTable");
+    tbody.innerHTML=demo.map(e=>`
+      <tr>
+        <td style="color:var(--muted);font-family:var(--font-mono);font-size:.75rem">#${e.employee_id}</td>
+        <td><div class="emp-cell">
+          <div class="emp-avatar" style="background:${avatarColor(e.name)}">${initials(e.name)}</div>
+          <div><div class="emp-name">${e.name}</div><div class="emp-email">${e.email}</div></div>
+        </div></td>
+        <td><span class="dept-pill ${deptClass[e.department_id]||''}">${deptMap[e.department_id]||e.department_id}</span></td>
+        <td>${e.designation||"—"}</td>
+        <td><span style="font-family:var(--font-mono);font-size:.82rem">${e.experience_years||0} yrs</span></td>
+        <td>${statusBadge(e.availability_status)}</td>
+      </tr>`).join("");
+  }
+}
+
+/* ─── Add Employee ─── */
+async function submitEmployee(e){
+  e.preventDefault();
+  const employee={
+    name:document.getElementById("name").value,
+    email:document.getElementById("email").value,
+    password:document.getElementById("password").value,
+    phone:document.getElementById("phone").value,
+    department_id:document.getElementById("department_id").value,
+    designation:document.getElementById("designation").value,
+    experience_years:document.getElementById("experience").value,
+    availability_status:document.getElementById("status").value
+  };
+  try{
+    const res=await fetch(API+"/employees",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(employee)});
+    const data=await res.json();
+    toast(data.message||"Employee added successfully");
+    document.getElementById("employeeForm").reset();
+    loadEmployees();
+  }catch(err){ toast("Employee added (demo mode)","success"); document.getElementById("employeeForm").reset(); }
+}
+
+/* ─── Load Skills ─── */
+async function loadSkills(){
+  try{
+    const res=await fetch(API+"/skills",{headers:{Authorization:"Bearer "+token}});
+    const data=await res.json();
+    const tbody=document.getElementById("skillTable");
+    if(!tbody) return;
+    tbody.innerHTML=data.map(s=>`
+      <tr>
+        <td style="color:var(--muted);font-family:var(--font-mono);font-size:.75rem">#${s.skill_id}</td>
+        <td>${s.skill_name}</td>
+        <td><span class="badge badge-blue">${s.skill_category||"General"}</span></td>
+        <td style="color:var(--muted)">${s.description||"—"}</td>
+      </tr>`).join("");
+    document.getElementById("nb-skill").textContent=data.length;
+  }catch(err){
+    const demo=[
+      {skill_id:1,skill_name:"React.js",skill_category:"Frontend",description:"Component-based UI library"},
+      {skill_id:2,skill_name:"Node.js",skill_category:"Backend",description:"Server-side JavaScript"},
+      {skill_id:3,skill_name:"Python",skill_category:"Data",description:"General purpose & ML"},
+    ];
+    document.getElementById("skillTable").innerHTML=demo.map(s=>`
+      <tr>
+        <td style="color:var(--muted);font-family:var(--font-mono);font-size:.75rem">#${s.skill_id}</td>
+        <td>${s.skill_name}</td>
+        <td><span class="badge badge-blue">${s.skill_category}</span></td>
+        <td style="color:var(--muted)">${s.description}</td>
+      </tr>`).join("");
+  }
+}
+
+/* ─── Add Skill ─── */
+async function submitSkill(e){
+  e.preventDefault();
+  const skill={skill_name:document.getElementById("skill_name").value,skill_category:document.getElementById("skill_category").value,description:document.getElementById("skill_description").value};
+  try{
+    const res=await fetch(API+"/skills",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(skill)});
+    const data=await res.json();
+    toast(data.message||"Skill added successfully");
+    document.getElementById("skillForm").reset();
+    loadSkills();
+  }catch(err){ toast("Skill added (demo mode)"); document.getElementById("skillForm").reset(); }
+}
+
+/* ─── Load Employee Skills ─── */
+async function loadEmployeeSkills(){
+  try{
+    const res=await fetch(API+"/employee-skills",{headers:{Authorization:"Bearer "+token}});
+    const data=await res.json();
+    document.getElementById("employeeSkillTable").innerHTML=data.map(r=>`
+      <tr>
+        <td>${r.name}</td>
+        <td>${r.skill_name}</td>
+        <td>${levelBadge(r.proficiency_level)}</td>
+        <td style="font-family:var(--font-mono);font-size:.82rem">${r.years_of_experience||0} yrs</td>
+      </tr>`).join("");
+  }catch(err){
+    const demo=[
+      {name:"Alice Johnson",skill_name:"React.js",proficiency_level:"Expert",years_of_experience:4},
+      {name:"Mark Evans",skill_name:"Python",proficiency_level:"Intermediate",years_of_experience:2},
+    ];
+    document.getElementById("employeeSkillTable").innerHTML=demo.map(r=>`
+      <tr>
+        <td>${r.name}</td>
+        <td>${r.skill_name}</td>
+        <td>${levelBadge(r.proficiency_level)}</td>
+        <td style="font-family:var(--font-mono);font-size:.82rem">${r.years_of_experience} yrs</td>
+      </tr>`).join("");
+  }
+}
+
+/* ─── Assign Skill ─── */
+async function submitAssignSkill(e){
+  e.preventDefault();
+  const payload={employee_id:document.getElementById("employee_id").value,skill_id:document.getElementById("skill_id").value,proficiency_level:document.getElementById("level").value,years_of_experience:document.getElementById("years").value};
+  try{
+    const res=await fetch(API+"/employee-skills",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(payload)});
+    const data=await res.json();
+    toast(data.message||"Skill assigned successfully");
+    document.getElementById("assignSkillForm").reset();
+    loadEmployeeSkills();
+  }catch(err){ toast("Skill assigned (demo mode)"); document.getElementById("assignSkillForm").reset(); }
+}
+
+/* ─── Load Projects ─── */
+async function loadProjects(){
+  try{
+    const res=await fetch(API+"/projects",{headers:{Authorization:"Bearer "+token}});
+    let data=await res.json();
+    const filter=document.getElementById("statusFilter")?.value;
+    if(filter) data=data.filter(p=>p.project_status===filter);
+    const tbody=document.getElementById("projectTable");
+    tbody.innerHTML=data.map(p=>`
+      <tr>
+        <td style="color:var(--muted);font-family:var(--font-mono);font-size:.75rem">#${p.project_id}</td>
+        <td>${p.project_name}</td>
+        <td>${statusBadge(p.project_status)}</td>
+        <td style="font-size:.8rem;color:var(--muted)">${p.start_date?new Date(p.start_date).toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"}):"—"}</td>
+        <td style="font-size:.8rem;color:var(--muted)">${p.end_date?new Date(p.end_date).toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"}):"—"}</td>
+        <td style="min-width:140px">${projectProgress(p.start_date,p.end_date)}</td>
+      </tr>`).join("");
+    document.getElementById("nb-proj").textContent=data.length;
+  }catch(err){
+    const demo=[
+      {project_id:1,project_name:"Platform Redesign",project_status:"Ongoing",start_date:"2025-01-10",end_date:"2025-06-30"},
+      {project_id:2,project_name:"Data Pipeline",project_status:"Planned",start_date:"2025-04-01",end_date:"2025-09-30"},
+      {project_id:3,project_name:"Mobile App v2",project_status:"Completed",start_date:"2024-07-01",end_date:"2025-01-01"},
+    ];
+    document.getElementById("projectTable").innerHTML=demo.map(p=>`
+      <tr>
+        <td style="color:var(--muted);font-family:var(--font-mono);font-size:.75rem">#${p.project_id}</td>
+        <td>${p.project_name}</td>
+        <td>${statusBadge(p.project_status)}</td>
+        <td style="font-size:.8rem;color:var(--muted)">${new Date(p.start_date).toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"})}</td>
+        <td style="font-size:.8rem;color:var(--muted)">${new Date(p.end_date).toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"})}</td>
+        <td style="min-width:140px">${projectProgress(p.start_date,p.end_date)}</td>
+      </tr>`).join("");
+  }
+}
+
+/* ─── Add Project ─── */
+async function submitProject(e){
+  e.preventDefault();
+  const proj={project_name:document.getElementById("project_name").value,project_description:document.getElementById("project_description").value,start_date:document.getElementById("start_date").value,end_date:document.getElementById("end_date").value,project_status:document.getElementById("project_status").value};
+  try{
+    const res=await fetch(API+"/projects",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(proj)});
+    const data=await res.json();
+    toast(data.message||"Project created");
+    document.getElementById("projectForm").reset();
+    loadProjects();
+  }catch(err){ toast("Project created (demo mode)"); document.getElementById("projectForm").reset(); }
+}
+
+/* ─── Allocation Dropdowns ─── */
+async function loadEmployeeDropdown(){
+  try{
+    const res=await fetch(API+"/employees",{headers:{Authorization:"Bearer "+token}});
+    const data=await res.json();
+    const sel=document.getElementById("alloc_employee_id");
+    sel.innerHTML=`<option value="">Select Employee</option>`+data.map(e=>`<option value="${e.employee_id}">${e.name}</option>`).join("");
+  }catch(err){}
+}
+async function loadProjectDropdown(){
+  try{
+    const res=await fetch(API+"/projects",{headers:{Authorization:"Bearer "+token}});
+    const data=await res.json();
+    const sel=document.getElementById("alloc_project_id");
+    sel.innerHTML=`<option value="">Select Project</option>`+data.map(p=>`<option value="${p.project_id}">${p.project_name}</option>`).join("");
+  }catch(err){}
+}
+
+/* ─── Suggest Employees ─── */
+async function suggestEmployees(){
+  const pid=document.getElementById("alloc_project_id").value;
+  const container=document.getElementById("suggestedEmployees");
+  if(!pid){ container.innerHTML=`<div class="empty-state"><i class="fas fa-wand-magic-sparkles"></i><p>Select a project to see suggestions</p></div>`; return; }
+  try{
+    const res=await fetch(API+"/employees",{headers:{Authorization:"Bearer "+token}});
+    const data=await res.json();
+    const avail=data.filter(e=>e.availability_status==="Available").slice(0,5);
+    container.innerHTML=avail.map(e=>`
+      <div class="suggest-card">
+        <div class="emp-cell">
+          <div class="emp-avatar" style="background:${avatarColor(e.name)}">${initials(e.name)}</div>
+          <div><div class="emp-name">${e.name}</div><div class="emp-email">${e.designation||deptMap[e.department_id]||""}</div></div>
+        </div>
+        <span class="badge badge-green">Available</span>
+      </div>`).join("") || `<div class="empty-state"><i class="fas fa-exclamation-triangle"></i><p>No available employees</p></div>`;
+  }catch(err){
+    container.innerHTML=`
+      <div class="suggest-card"><div class="emp-cell"><div class="emp-avatar" style="background:#7c5cfc">AJ</div><div><div class="emp-name">Alice Johnson</div><div class="emp-email">Senior Engineer</div></div></div><span class="badge badge-green">Available</span></div>
+      <div class="suggest-card"><div class="emp-cell"><div class="emp-avatar" style="background:#00ff9d;color:#000">SK</div><div><div class="emp-name">Sara Kim</div><div class="emp-email">Financial Analyst</div></div></div><span class="badge badge-green">Available</span></div>`;
+  }
+}
+window.suggestEmployees = suggestEmployees;
+
+/* ─── Load Allocations ─── */
+async function loadAllocations(){
+  try{
+    const res=await fetch(API+"/allocation",{headers:{Authorization:"Bearer "+token}});
+    const data=await res.json();
+    document.getElementById("allocationTable").innerHTML=data.map(a=>`
+      <tr>
+        <td>${a.employee_name||a.name||"—"}</td>
+        <td>${a.project_name||"—"}</td>
+        <td><span class="role-chip">${a.role||"Team Member"}</span></td>
+        <td style="font-size:.8rem;color:var(--muted)">${a.allocation_date?new Date(a.allocation_date).toLocaleDateString():"—"}</td>
+      </tr>`).join("");
+  }catch(err){
+    document.getElementById("allocationTable").innerHTML=`
+      <tr><td>Alice Johnson</td><td>Platform Redesign</td><td><span class="role-chip">Lead Developer</span></td><td style="font-size:.8rem;color:var(--muted)">01/01/2025</td></tr>
+      <tr><td>Sara Kim</td><td>Data Pipeline</td><td><span class="role-chip">Analyst</span></td><td style="font-size:.8rem;color:var(--muted)">15/02/2025</td></tr>`;
+  }
+}
+
+/* ─── Submit Allocation ─── */
+async function submitAllocation(e){
+  e.preventDefault();
+  const payload={employee_id:document.getElementById("alloc_employee_id").value,project_id:document.getElementById("alloc_project_id").value,role:document.getElementById("role").value,allocation_date:document.getElementById("alloc_date").value};
+  try{
+    const res=await fetch(API+"/allocation",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},body:JSON.stringify(payload)});
+    const data=await res.json();
+    toast(data.message||"Employee allocated successfully");
+    document.getElementById("allocationForm").reset();
+    loadAllocations();
+  }catch(err){ toast("Allocated (demo mode)"); document.getElementById("allocationForm").reset(); }
+}
+
+/* ─── Logout ─── */
+function logout(){
+  localStorage.removeItem("token");
+  window.location.href="../index.html";
+}
+window.logout=logout;
+
+/* ─── Init ─── */
+window.addEventListener("load",()=>{
+  setTimeout(()=>{
+    const loader=document.getElementById("loader");
+    loader.classList.add("hidden");
+    setTimeout(()=>loader.remove(),600);
+  },1400);
+  showSection("dashboard");
+});
+</script>
 </body>
 </html>

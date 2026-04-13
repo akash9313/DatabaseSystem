@@ -4,36 +4,596 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Login | ProAssign</title>
-<link rel="stylesheet" href="css/login.css">
-</head>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<style>
+/* ── Tokens ── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
 
+:root {
+  --bg:        #07090f;
+  --surface:   #0c1220;
+  --surface2:  #101828;
+  --surface3:  #172035;
+  --border:    #1a2840;
+  --border2:   #1f3050;
+  --accent:    #a78bfa;
+  --accent2:   #38bdf8;
+  --accent3:   #34d399;
+  --warn:      #fbbf24;
+  --danger:    #f87171;
+  --text:      #e8ecf5;
+  --muted:     #4d6480;
+  --muted2:    #7a96b4;
+  --font-mono: 'Space Mono', monospace;
+  --font-body: 'DM Sans', sans-serif;
+  --radius:    12px;
+}
+
+html, body {
+  height: 100%;
+  font-family: var(--font-body);
+  background: var(--bg);
+  color: var(--text);
+  overflow: hidden;
+}
+
+/* ── Dot-grid texture (matches dashboard) ── */
+body::before {
+  content: '';
+  position: fixed; inset: 0;
+  background-image: radial-gradient(rgba(167,139,250,.07) 1px, transparent 1px);
+  background-size: 28px 28px;
+  pointer-events: none; z-index: 0;
+}
+
+/* ── Ambient glows ── */
+.glow-tl {
+  position: fixed; top: -180px; left: -180px;
+  width: 560px; height: 560px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(167,139,250,.11) 0%, transparent 65%);
+  pointer-events: none; z-index: 0;
+  animation: drift 9s ease-in-out infinite alternate;
+}
+.glow-br {
+  position: fixed; bottom: -160px; right: -160px;
+  width: 480px; height: 480px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(56,189,248,.08) 0%, transparent 65%);
+  pointer-events: none; z-index: 0;
+  animation: drift 11s ease-in-out infinite alternate-reverse;
+}
+@keyframes drift {
+  from { transform: translate(0,0); }
+  to   { transform: translate(30px,20px); }
+}
+
+/* ── Layout ── */
+.page {
+  position: relative; z-index: 1;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  height: 100vh;
+  overflow: hidden;
+}
+
+/* ════════════════════════════
+   LEFT — Brand Panel
+════════════════════════════ */
+.brand-panel {
+  display: flex; flex-direction: column;
+  justify-content: center; align-items: flex-start;
+  padding: 60px 64px;
+  border-right: 1px solid var(--border);
+  position: relative; overflow: hidden;
+  animation: panelIn .7s ease both;
+}
+
+/* Subtle diagonal gradient overlay */
+.brand-panel::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg,
+    rgba(167,139,250,.04) 0%,
+    transparent 50%,
+    rgba(56,189,248,.03) 100%);
+  pointer-events: none;
+}
+
+/* Vertical accent line */
+.brand-panel::after {
+  content: '';
+  position: absolute; right: 0; top: 15%; bottom: 15%;
+  width: 1px;
+  background: linear-gradient(180deg,
+    transparent,
+    rgba(167,139,250,.4) 30%,
+    rgba(56,189,248,.4) 70%,
+    transparent);
+}
+
+@keyframes panelIn {
+  from { opacity: 0; transform: translateX(-24px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+.brand-logo {
+  display: flex; align-items: center; gap: 14px;
+  margin-bottom: 56px;
+  animation: itemIn .6s .1s ease both;
+}
+.brand-logo-icon {
+  width: 48px; height: 48px; border-radius: 14px;
+  background: linear-gradient(135deg, var(--accent), var(--accent2));
+  display: flex; align-items: center; justify-content: center;
+  font-family: var(--font-mono); font-size: .95rem; font-weight: 700; color: #fff;
+  box-shadow: 0 8px 28px rgba(167,139,250,.3);
+  flex-shrink: 0;
+}
+.brand-logo-text {
+  font-family: var(--font-mono);
+  font-size: 1.1rem; font-weight: 700;
+  letter-spacing: .12em; color: var(--text);
+}
+.brand-logo-sub {
+  font-size: .62rem; color: var(--muted);
+  letter-spacing: .2em; text-transform: uppercase; margin-top: 2px;
+}
+
+.brand-headline {
+  font-family: var(--font-mono);
+  font-size: 2rem; font-weight: 700;
+  line-height: 1.25; color: var(--text);
+  margin-bottom: 18px;
+  animation: itemIn .6s .2s ease both;
+}
+.brand-headline em {
+  font-style: normal;
+  background: linear-gradient(90deg, var(--accent), var(--accent2));
+  -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.brand-desc {
+  font-size: .92rem; color: var(--muted2); line-height: 1.75;
+  max-width: 380px; margin-bottom: 48px;
+  animation: itemIn .6s .3s ease both;
+}
+
+/* Feature pills */
+.feature-list {
+  display: flex; flex-direction: column; gap: 12px;
+  animation: itemIn .6s .4s ease both;
+}
+.feature-item {
+  display: flex; align-items: center; gap: 12px;
+  font-size: .82rem; color: var(--muted2);
+}
+.feature-dot {
+  width: 28px; height: 28px; border-radius: 8px; flex-shrink: 0;
+  display: flex; align-items: center; justify-content: center;
+  font-size: .72rem;
+}
+.fd-violet { background: rgba(167,139,250,.12); color: var(--accent); }
+.fd-sky    { background: rgba(56,189,248,.12);  color: var(--accent2); }
+.fd-green  { background: rgba(52,211,153,.12);  color: var(--accent3); }
+
+/* Floating stats card */
+.stats-card {
+  position: absolute; bottom: 52px; right: 52px;
+  background: var(--surface2);
+  border: 1px solid var(--border2);
+  border-radius: var(--radius); padding: 16px 20px;
+  display: flex; gap: 24px;
+  box-shadow: 0 16px 40px rgba(0,0,0,.4);
+  animation: itemIn .6s .55s ease both;
+}
+.stats-num {
+  font-family: var(--font-mono); font-size: 1.4rem; font-weight: 700;
+  line-height: 1; margin-bottom: 3px;
+}
+.stats-num.violet { color: var(--accent); }
+.stats-num.sky    { color: var(--accent2); }
+.stats-label { font-size: .65rem; color: var(--muted); text-transform: uppercase; letter-spacing: .1em; }
+
+@keyframes itemIn {
+  from { opacity: 0; transform: translateY(14px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* ════════════════════════════
+   RIGHT — Form Panel
+════════════════════════════ */
+.form-panel {
+  display: flex; flex-direction: column;
+  justify-content: center; align-items: center;
+  padding: 48px 60px;
+  overflow-y: auto;
+  animation: formIn .7s .15s ease both;
+}
+@keyframes formIn {
+  from { opacity: 0; transform: translateX(24px); }
+  to   { opacity: 1; transform: translateX(0); }
+}
+
+.form-box {
+  width: 100%; max-width: 380px;
+}
+
+.form-eyebrow {
+  font-family: var(--font-mono); font-size: .62rem;
+  letter-spacing: .2em; text-transform: uppercase;
+  color: var(--accent); margin-bottom: 10px;
+  display: flex; align-items: center; gap: 8px;
+}
+.form-eyebrow::before {
+  content: ''; width: 20px; height: 1px; background: var(--accent);
+}
+
+.form-title {
+  font-family: var(--font-mono); font-size: 1.55rem; font-weight: 700;
+  color: var(--text); margin-bottom: 8px; line-height: 1.2;
+}
+.form-subtitle {
+  font-size: .84rem; color: var(--muted2); margin-bottom: 36px; line-height: 1.6;
+}
+
+/* ── Role Selector ── */
+.role-tabs {
+  display: grid; grid-template-columns: 1fr 1fr;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 9px; padding: 4px; gap: 4px;
+  margin-bottom: 24px;
+}
+.role-tab {
+  display: flex; align-items: center; justify-content: center; gap: 7px;
+  padding: 9px; border-radius: 6px; cursor: pointer;
+  font-size: .82rem; font-weight: 600; color: var(--muted2);
+  transition: all .2s ease; user-select: none;
+  border: 1px solid transparent;
+}
+.role-tab i { font-size: .8rem; }
+.role-tab.active {
+  background: var(--surface3);
+  color: var(--accent); border-color: rgba(167,139,250,.3);
+  box-shadow: 0 2px 12px rgba(167,139,250,.1);
+}
+.role-tab:not(.active):hover { color: var(--text); }
+
+/* ── Field Group ── */
+.field-group { display: flex; flex-direction: column; gap: 14px; margin-bottom: 24px; }
+
+.field {
+  display: flex; flex-direction: column; gap: 6px;
+}
+.field-label {
+  font-size: .67rem; font-weight: 600; color: var(--muted2);
+  letter-spacing: .1em; text-transform: uppercase; font-family: var(--font-mono);
+  display: flex; align-items: center; gap: 6px;
+}
+.field-label i { font-size: .65rem; color: var(--accent); }
+
+.field-input-wrap { position: relative; }
+.field-input-wrap input {
+  width: 100%; padding: 12px 14px 12px 42px;
+  background: var(--surface2); border: 1px solid var(--border);
+  border-radius: 9px; color: var(--text);
+  font-family: var(--font-body); font-size: .9rem;
+  outline: none; transition: border-color .2s, box-shadow .2s;
+}
+.field-input-wrap input::placeholder { color: var(--muted); }
+.field-input-wrap input:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(167,139,250,.12);
+}
+/* Error state */
+.field-input-wrap input.error {
+  border-color: var(--danger);
+  box-shadow: 0 0 0 3px rgba(248,113,113,.1);
+}
+.field-input-wrap .input-icon {
+  position: absolute; left: 14px; top: 50%; transform: translateY(-50%);
+  color: var(--muted); font-size: .8rem; pointer-events: none;
+  transition: color .2s;
+}
+.field-input-wrap input:focus ~ .input-icon { color: var(--accent); }
+.toggle-password-btn {
+  position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+  background: none; border: none; color: var(--muted); cursor: pointer;
+  font-size: .82rem; padding: 4px; transition: color .2s; line-height: 1;
+}
+.toggle-password-btn:hover { color: var(--accent2); }
+
+/* ── Error message ── */
+.error-msg {
+  display: none; align-items: center; gap: 8px;
+  background: rgba(248,113,113,.08); border: 1px solid rgba(248,113,113,.25);
+  border-radius: 8px; padding: 10px 13px;
+  font-size: .78rem; color: var(--danger);
+  margin-bottom: 18px; animation: shake .3s ease;
+}
+.error-msg.show { display: flex; }
+@keyframes shake {
+  0%,100%{ transform: translateX(0) }
+  25%    { transform: translateX(-6px) }
+  75%    { transform: translateX(6px)  }
+}
+
+/* ── Submit Button ── */
+.submit-btn {
+  width: 100%; padding: 13px;
+  background: linear-gradient(135deg, var(--accent), #7c3aed);
+  border: none; border-radius: 9px;
+  color: #fff; font-family: var(--font-body);
+  font-size: .92rem; font-weight: 700;
+  cursor: pointer; letter-spacing: .04em;
+  transition: all .2s ease;
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+  position: relative; overflow: hidden;
+}
+.submit-btn::before {
+  content: '';
+  position: absolute; inset: 0;
+  background: linear-gradient(135deg, rgba(255,255,255,.15), transparent);
+  opacity: 0; transition: opacity .2s;
+}
+.submit-btn:hover { transform: translateY(-1px); box-shadow: 0 8px 28px rgba(167,139,250,.35); }
+.submit-btn:hover::before { opacity: 1; }
+.submit-btn:active { transform: translateY(0); }
+.submit-btn:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+
+/* Loading spinner inside button */
+.btn-spinner {
+  display: none; width: 16px; height: 16px;
+  border: 2px solid rgba(255,255,255,.3);
+  border-top-color: #fff; border-radius: 50%;
+  animation: spin .65s linear infinite;
+}
+.submit-btn.loading .btn-spinner { display: block; }
+.submit-btn.loading .btn-label   { display: none; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Footer ── */
+.form-footer {
+  margin-top: 28px; text-align: center;
+  font-size: .75rem; color: var(--muted);
+  display: flex; align-items: center; justify-content: center; gap: 8px;
+}
+.form-footer::before, .form-footer::after {
+  content: ''; flex: 1; height: 1px; background: var(--border);
+}
+
+/* ── Responsive ── */
+@media (max-width: 860px) {
+  .page { grid-template-columns: 1fr; }
+  .brand-panel { display: none; }
+  .form-panel { padding: 40px 28px; }
+}
+@media (max-width: 480px) {
+  .form-panel { padding: 32px 20px; }
+}
+</style>
+</head>
 <body>
 
-<div class="login-container">
+<div class="glow-tl"></div>
+<div class="glow-br"></div>
 
-<h2>Login to <span>ProAssign</span></h2>
+<div class="page">
 
-<form id="loginForm">
+  <!-- ══════════ LEFT: Brand Panel ══════════ -->
+  <div class="brand-panel">
 
-<input type="email" id="email" placeholder="Email" required>
+    <div class="brand-logo">
+      <div class="brand-logo-icon">PA</div>
+      <div>
+        <div class="brand-logo-text">PROASSIGN</div>
+        <div class="brand-logo-sub">Workforce Intelligence</div>
+      </div>
+    </div>
 
-<div class="password-box">
-    <input type="password" id="password" placeholder="Password" required>
-    <span class="toggle-password" onclick="togglePassword()">👁</span>
+    <h1 class="brand-headline">
+      Smart talent.<br>
+      <em>Seamless</em> assignment.
+    </h1>
+
+    <p class="brand-desc">
+      ProAssign connects the right people with the right projects — powered by skill-aware allocation and real-time workforce visibility.
+    </p>
+
+    <div class="feature-list">
+      <div class="feature-item">
+        <div class="feature-dot fd-violet"><i class="fas fa-brain"></i></div>
+        Skill-based project matching
+      </div>
+      <div class="feature-item">
+        <div class="feature-dot fd-sky"><i class="fas fa-diagram-project"></i></div>
+        Real-time project tracking
+      </div>
+      <div class="feature-item">
+        <div class="feature-dot fd-green"><i class="fas fa-chart-pie"></i></div>
+        Workforce analytics dashboard
+      </div>
+    </div>
+
+    <!-- <div class="stats-card">
+      <div>
+        <div class="stats-num violet">2.4k</div>
+        <div class="stats-label">Employees</div>
+      </div>
+      <div style="width:1px;background:var(--border)"></div>
+      <div>
+        <div class="stats-num sky">340</div>
+        <div class="stats-label">Projects</div>
+      </div>
+      <div style="width:1px;background:var(--border)"></div>
+      <div>
+        <div class="stats-num" style="color:var(--accent3)">98%</div>
+        <div class="stats-label">Match Rate</div>
+      </div>
+    </div> -->
+
+  </div>
+
+  <!-- ══════════ RIGHT: Form Panel ══════════ -->
+  <div class="form-panel">
+    <div class="form-box">
+
+      <div class="form-eyebrow">Secure Access</div>
+      <div class="form-title">Welcome back</div>
+      <div class="form-subtitle">Sign in to your ProAssign workspace to continue.</div>
+
+      <!-- Role selector (visual tabs — syncs to hidden select) -->
+      <div class="role-tabs" id="roleTabs">
+        <div class="role-tab active" data-role="employee" onclick="selectRole('employee')">
+          <i class="fas fa-user-tie"></i> Employee
+        </div>
+        <div class="role-tab" data-role="admin" onclick="selectRole('admin')">
+          <i class="fas fa-shield-halved"></i> Admin
+        </div>
+      </div>
+
+      <!-- Error banner -->
+      <div class="error-msg" id="errorMsg">
+        <i class="fas fa-circle-exclamation"></i>
+        <span id="errorText">Invalid credentials. Please try again.</span>
+      </div>
+
+      <form id="loginForm" autocomplete="on">
+
+        <!-- Hidden role field (used by JS) -->
+        <select id="role" style="display:none">
+          <option value="employee">Employee</option>
+          <option value="admin">Admin</option>
+        </select>
+
+        <div class="field-group">
+
+          <!-- Email -->
+          <div class="field">
+            <label class="field-label" for="email">
+              <i class="fas fa-envelope"></i> Email address
+            </label>
+            <div class="field-input-wrap">
+              <input type="email" id="email" placeholder="you@company.com" required autocomplete="email" oninput="clearError()">
+              <i class="fas fa-envelope input-icon"></i>
+            </div>
+          </div>
+
+          <!-- Password -->
+          <div class="field">
+            <label class="field-label" for="password">
+              <i class="fas fa-lock"></i> Password
+            </label>
+            <div class="field-input-wrap">
+              <input type="password" id="password" placeholder="Enter your password" required autocomplete="current-password" oninput="clearError()">
+              <i class="fas fa-lock input-icon"></i>
+              <button type="button" class="toggle-password-btn" id="togglePwdBtn" onclick="togglePassword()" title="Toggle visibility">
+                <i class="fas fa-eye" id="eyeIcon"></i>
+              </button>
+            </div>
+          </div>
+
+        </div>
+
+        <button type="submit" class="submit-btn" id="submitBtn">
+          <div class="btn-spinner"></div>
+          <span class="btn-label">
+            <i class="fas fa-arrow-right-to-bracket"></i>
+            Sign In
+          </span>
+        </button>
+
+      </form>
+
+      <div class="form-footer">
+        Protected by ProAssign Security &nbsp;·&nbsp; <i class="fas fa-lock" style="font-size:.65rem;color:var(--accent)"></i>
+      </div>
+
+    </div>
+  </div>
+
 </div>
 
-<select id="role">
-<option value="employee">Employee</option>
-<option value="admin">Admin</option>
-</select>
+<script>
+const API = "http://localhost:5000";
 
-<button type="submit">Login</button>
+/* ─── Role tabs ─── */
+function selectRole(role) {
+  document.querySelectorAll(".role-tab").forEach(t => t.classList.remove("active"));
+  document.querySelector(`.role-tab[data-role="${role}"]`).classList.add("active");
+  document.getElementById("role").value = role;
+}
 
-</form>
+/* ─── Password toggle ─── */
+function togglePassword() {
+  const pwd  = document.getElementById("password");
+  const icon = document.getElementById("eyeIcon");
+  const show = pwd.type === "password";
+  pwd.type   = show ? "text" : "password";
+  icon.className = show ? "fas fa-eye-slash" : "fas fa-eye";
+}
 
-</div>
+/* ─── Clear error state ─── */
+function clearError() {
+  document.getElementById("errorMsg").classList.remove("show");
+  document.getElementById("email").classList.remove("error");
+  document.getElementById("password").classList.remove("error");
+}
 
-<script src="js/login.js"></script>
+function showError(msg) {
+  document.getElementById("errorText").textContent = msg;
+  document.getElementById("errorMsg").classList.add("show");
+  document.getElementById("email").classList.add("error");
+  document.getElementById("password").classList.add("error");
+  document.getElementById("password").value = "";
+  document.getElementById("password").focus();
+}
 
+/* ─── Submit ─── */
+document.getElementById("loginForm").addEventListener("submit", async function(e) {
+  e.preventDefault();
+
+  const email    = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+  const role     = document.getElementById("role").value;
+  const btn      = document.getElementById("submitBtn");
+
+  // Loading state
+  btn.classList.add("loading");
+  btn.disabled = true;
+  clearError();
+
+  const endpoint = role === "admin" ? "/admin/login" : "/employees/login";
+
+  try {
+    const res  = await fetch(API + endpoint, {
+      method:  "POST",
+      headers: { "Content-Type": "application/json" },
+      body:    JSON.stringify({ email, password })
+    });
+
+    const data = await res.json();
+
+    if (data.token) {
+      localStorage.setItem("token", data.token);
+      localStorage.setItem("role",  data.role || role);
+
+      if (role === "admin") {
+        window.location.href = "pages/admin-dashboard.html";
+      } else {
+        localStorage.setItem("employee_id", data.employee.employee_id);
+        window.location.href = "pages/employee-dashboard.html";
+      }
+    } else {
+      showError(data.message || "Invalid credentials. Please try again.");
+    }
+  } catch (err) {
+    showError("Could not reach the server. Please check your connection.");
+  } finally {
+    btn.classList.remove("loading");
+    btn.disabled = false;
+  }
+});
+</script>
 </body>
 </html>
