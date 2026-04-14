@@ -9,7 +9,7 @@ GET ALL ALLOCATIONS
 router.get("/", (req,res)=>{
 
 const sql = `
-SELECT e.name, p.project_name, a.role_in_project, a.allocation_date
+SELECT a.allocation_id, e.name, p.project_name, a.role_in_project, a.allocation_date
 FROM allocation a
 JOIN employee e ON a.employee_id = e.employee_id
 JOIN project p ON a.project_id = p.project_id
@@ -63,6 +63,21 @@ message:"Employee allocated to project"
 
 });
 
+});
+
+/* =========================
+DELETE ALLOCATION
+========================= */
+
+router.delete("/:id", (req, res) => {
+  const allocationId = req.params.id;
+  const sql = "DELETE FROM allocation WHERE allocation_id = ?";
+  db.query(sql, [allocationId], (err, result) => {
+    if (err) {
+      return res.status(500).json({ message: "Database error" });
+    }
+    res.json({ message: "Allocation removed successfully" });
+  });
 });
 
 module.exports = router;

@@ -106,11 +106,13 @@ project_status VARCHAR(20)
 INSERT INTO project
 (project_name,project_description,start_date,end_date,project_status)
 VALUES
+('Platform Redesign','Full redesign of the customer portal','2025-01-10','2026-06-30','Ongoing'),
+
+('Data Pipeline','ETL pipeline for analytics','2026-04-01','2026-09-30','Planned'),
+
+('Mobile App v2','Second version of the mobile application','2024-07-01','2025-01-01','Completed'),
+
 ('Employee Skill Tracker','System to manage employee skills','2025-01-10','2025-06-30','Ongoing'),
-
-('E-Commerce Website','Online shopping platform','2025-02-15','2025-08-10','Ongoing'),
-
-('Hospital Management System','System for managing hospital operations','2024-09-01','2025-01-30','Completed'),
 
 ('AI Resume Screening Tool','AI based recruitment system','2025-03-01','2025-09-01','Planned');
 
@@ -202,12 +204,25 @@ INSERT INTO allocation
 (employee_id,project_id,role_in_project,allocation_date)
 VALUES
 (1,1,'Backend Developer','2025-03-01'),
+(1,2,'Backend Engineer','2025-03-02'),
+(1,3,'Frontend Dev','2025-03-03'),
 (2,1,'API Developer','2025-03-02'),
 (3,2,'Frontend Developer','2025-03-03'),
 (5,2,'Full Stack Developer','2025-03-04'),
 (4,2,'UI Designer','2025-03-05'),
 (6,1,'Project Manager','2025-03-01'),
 (7,3,'QA Engineer','2024-10-01');
+
+CREATE TABLE project_files(
+  project_file_id INT AUTO_INCREMENT PRIMARY KEY,
+  employee_id INT,
+  project_id INT,
+  original_name VARCHAR(255),
+  stored_name VARCHAR(255),
+  uploaded_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY(employee_id) REFERENCES employee(employee_id),
+  FOREIGN KEY(project_id) REFERENCES project(project_id)
+);
 
 SELECT 
 e.employee_id,

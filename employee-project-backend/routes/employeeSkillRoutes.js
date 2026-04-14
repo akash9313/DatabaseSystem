@@ -40,6 +40,7 @@ router.get("/", (req,res)=>{
 
 const sql = `
 SELECT 
+es.emp_skill_id,
 e.name,
 s.skill_name,
 es.proficiency_level,
@@ -92,6 +93,21 @@ res.json(result);
 
 });
 
+});
+
+/* =========================
+   DELETE EMPLOYEE SKILL
+========================= */
+
+router.delete("/:id", (req, res) => {
+  const empSkillId = req.params.id;
+  const sql = "DELETE FROM employee_skill WHERE emp_skill_id = ?";
+  db.query(sql, [empSkillId], (err, result) => {
+    if (err) {
+      return res.status(500).json({ message: "Database error" });
+    }
+    res.json({ message: "Employee skill removed successfully" });
+  });
 });
 
 module.exports = router;

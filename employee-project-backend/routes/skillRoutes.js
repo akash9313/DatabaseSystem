@@ -46,4 +46,22 @@ res.json({message:"Skill added successfully"});
 
 });
 
+/* =========================
+DELETE SKILL
+========================= */
+
+router.delete("/:id", (req, res) => {
+  const skillId = req.params.id;
+  db.query("DELETE FROM employee_skill WHERE skill_id = ?", [skillId], (err) => {
+    if (err) return res.status(500).json({ message: "Database error" });
+    db.query("DELETE FROM project_skill WHERE skill_id = ?", [skillId], (err) => {
+      if (err) return res.status(500).json({ message: "Database error" });
+      db.query("DELETE FROM skill WHERE skill_id = ?", [skillId], (err) => {
+        if (err) return res.status(500).json({ message: "Database error" });
+        res.json({ message: "Skill removed successfully" });
+      });
+    });
+  });
+});
+
 module.exports = router;

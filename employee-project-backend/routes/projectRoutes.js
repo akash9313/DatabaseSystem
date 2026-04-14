@@ -112,5 +112,61 @@ res.json(result);
 
 });
 
+/* =========================
+UPDATE PROJECT STATUS
+========================= */
+
+router.patch("/:projectId/status",(req,res)=>{
+
+const projectId = req.params.projectId;
+const projectStatus = req.body.status || req.body.project_status;
+
+if(!projectStatus){
+return res.status(400).json({message:"Project status is required"});
+}
+
+const sql = `
+UPDATE project
+SET project_status = ?
+WHERE project_id = ?
+`;
+
+db.query(sql,[projectStatus, projectId],(err,result)=>{
+
+if(err){
+return res.status(500).json({message:"Database error"});
+}
+
+if(result.affectedRows === 0){
+return res.status(404).json({message:"Project not found"});
+}
+
+res.json({message:"Project status updated successfully"});
+
+});
+
+});
+
+/* =========================
+DELETE PROJECT
+========================= */
+
+router.delete("/:id", (req, res) => {
+  const projectId = req.params.id;
+  db.query("DELETE FROM project_files WHERE project_id = ?", [projectId], (err) => {
+    if (err) return res.status(500).json({ message: "Database error" });
+    db.query("DELETE FROM allocation WHERE project_id = ?", [projectId], (err) => {
+      if (err) return res.status(500).json({ message: "Database error" });
+      db.query("DELETE FROM project_skill WHERE project_id = ?", [projectId], (err) => {
+        if (err) return res.status(500).json({ message: "Database error" });
+        db.query("DELETE FROM project WHERE project_id = ?", [projectId], (err) => {
+          if (err) return res.status(500).json({ message: "Database error" });
+          res.json({ message: "Project removed successfully" });
+        });
+      });
+    });
+  });
+});
+
 module.exports = router;
 

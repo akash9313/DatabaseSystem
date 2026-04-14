@@ -1,5 +1,7 @@
 const express = require("express");
 const cors = require("cors");
+const path = require("path");
+const fs = require("fs");
 
 const adminRoutes = require("./routes/adminRoutes");
 const employeeRoutes = require("./routes/employeeRoutes");
@@ -10,8 +12,14 @@ const employeeSkillRoutes = require("./routes/employeeSkillRoutes");
 
 const app = express();
 
+const uploadsDir = path.join(__dirname, "uploads", "project-files");
+if (!fs.existsSync(uploadsDir)) {
+  fs.mkdirSync(uploadsDir, { recursive: true });
+}
+
 app.use(cors());
 app.use(express.json());
+app.use("/uploads", express.static(path.join(__dirname, "uploads")));
 
 app.use("/admin", adminRoutes);
 app.use("/employees", employeeRoutes);

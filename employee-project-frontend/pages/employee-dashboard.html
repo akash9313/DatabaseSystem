@@ -234,6 +234,16 @@ tbody tr:last-child td{border-bottom:none}
 .proj-action-btn.complete{background:rgba(52,211,153,.1);color:var(--accent3);border-color:rgba(52,211,153,.35)}
 .proj-action-btn.complete:hover{background:rgba(52,211,153,.2);border-color:var(--accent3)}
 
+.project-file-box{margin-top:16px;padding:14px 14px 12px;border:1px solid var(--border);border-radius:12px;background:rgba(52,211,153,.05)}
+.project-file-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;font-size:.82rem;color:var(--text);font-weight:600}
+.project-file-list{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.project-file-item{display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-radius:9px;background:var(--surface2);border:1px solid var(--border2);font-size:.82rem}
+.project-file-item a{color:var(--accent3);text-decoration:none;font-weight:600}
+.project-file-upload{display:flex;gap:10px;align-items:center}
+.project-file-upload input[type="file"]{display:none}
+.project-file-upload button{padding:8px 12px;border-radius:9px;border:1px solid var(--border2);background:var(--surface2);color:var(--accent3);cursor:pointer;transition:all .2s ease}
+.project-file-upload button:hover{background:var(--surface3);border-color:var(--accent3)}
+
 /* ★ Confirm modal */
 .modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.72);backdrop-filter:blur(6px);z-index:8000;display:flex;align-items:center;justify-content:center;opacity:0;visibility:hidden;transition:all .22s ease}
 .modal-overlay.open{opacity:1;visibility:visible}
@@ -481,11 +491,16 @@ select option{background:var(--surface2)}
 <script>
 /* ════════════════════════════ CONFIG ════════════════════════════ */
 const API   = "http://localhost:5000";
-const token = localStorage.getItem("token")       || "demo-token";
-const empId = localStorage.getItem("employee_id") || "1";
+const token = localStorage.getItem("token");
+const empId = localStorage.getItem("employee_id");
+
+if(!token){
+  window.location.href = "../index.html";
+}
 
 let allSkillsData       = [];
 let allProjectsData     = [];
+let projectFilesByProject = {};
 let currentSkillView    = "grid";
 let currentAvailability = "Available";
 let pendingModalAction  = null;
@@ -762,6 +777,7 @@ async function loadProjectsData(){
     const res=await fetch(API+"/employees/projects/my",{headers:{Authorization:"Bearer "+token}});
     if(!res.ok) throw new Error();
     allProjectsData=await res.json();
+    allProjectsData = allProjectsData.map(p => ({ ...p, id: p.project_id || p.id }));
   }catch(e){
     allProjectsData=[
       {id:1,project_name:"Platform Redesign",project_status:"Ongoing",   role_in_project:"Lead Developer",   start_date:"2025-01-10",end_date:"2026-06-30",project_description:"Full redesign of the customer portal"},
@@ -771,7 +787,21 @@ async function loadProjectsData(){
   }
   document.getElementById("projectCount").textContent=allProjectsData.length;
 }
-async function loadProjects(){ await loadProjectsData(); renderProjects(); }
+async function loadProjectFiles(){
+  try{
+    const res=await fetch(API+"/employees/projects/files",{headers:{Authorization:"Bearer "+token}});
+    if(!res.ok) throw new Error();
+    const files=await res.json();
+    projectFilesByProject={};
+    files.forEach(f=>{
+      const pid=f.project_id;
+      if(!projectFilesByProject[pid]) projectFilesByProject[pid]=[];
+      projectFilesByProject[pid].push(f);
+    });
+  }catch(e){ projectFilesByProject={}; }
+}
+
+async function loadProjects(){ await Promise.all([loadProjectsData(), loadProjectFiles()]); renderProjects(); }
 
 let projectSearchQuery="";
 function filterProjects(q){ projectSearchQuery=q.toLowerCase(); renderProjects(); }
@@ -806,6 +836,22 @@ function renderProjects(){
       </div>`;
     }
 
+    const projectId = p.project_id || p.id;
+    const files = projectFilesByProject[projectId] || [];
+    const fileSection = p.project_status === "Completed" ? `
+      <div class="project-file-box">
+        <div class="project-file-header"><span>Submitted files</span><span>${files.length} file${files.length===1?"":"s"}</span></div>
+        <div class="project-file-list">${files.length ? files.map(f=>`
+          <div class="project-file-item">
+            <span>${f.original_name}</span>
+            <a href="${f.file_url}" target="_blank" rel="noreferrer">Download</a>
+          </div>`).join("") : `<div class="project-file-item" style="justify-content:center;color:var(--muted)">No files submitted yet.</div>`}</div>
+        <div class="project-file-upload">
+          <input type="file" id="projectFileInput-${projectId}" onchange="submitProjectFile(event, ${projectId})" />
+          <button type="button" onclick="document.getElementById('projectFileInput-${projectId}').click()">Upload file</button>
+        </div>
+      </div>` : "";
+
     return `<div class="project-card ${sc}">
       <div class="project-card-header"><div class="project-card-name">${p.project_name}</div>${statusBadge(p.project_status)}</div>
       <div class="project-card-desc">${p.project_description||"No description provided."}</div>
@@ -819,10 +865,40 @@ function renderProjects(){
         <div class="progress-bar"><div class="progress-fill" style="width:${pct}%;background:${col}"></div></div>
       </div>`:""}
       ${actionBar}
+      ${fileSection}
     </div>`;
   }).join("")}</div>`;
 }
 window.renderProjects=renderProjects;
+
+/* ★ Submit completed project file */
+async function submitProjectFile(event, projectId){
+  const fileInput = event.target;
+  if(!fileInput.files || !fileInput.files[0]) return;
+  const file = fileInput.files[0];
+  const formData = new FormData();
+  formData.append("file", file);
+
+  try{
+    const res = await fetch(`${API}/employees/projects/${projectId}/files`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}` },
+      body: formData
+    });
+    if(!res.ok){
+      const err = await res.json().catch(() => ({ message: "Upload failed" }));
+      throw new Error(err.message || "Upload failed");
+    }
+    await loadProjectFiles();
+    renderProjects();
+    toast("File uploaded successfully", "success");
+  }catch(e){
+    toast(e.message || "File upload failed", "error");
+  } finally {
+    fileInput.value = "";
+  }
+}
+window.submitProjectFile=submitProjectFile;
 
 /* ★ Request project status change with confirmation */
 function requestStatusChange(projectId, newStatus){
@@ -847,12 +923,20 @@ window.requestStatusChange=requestStatusChange;
 async function applyStatusChange(project, newStatus){
   const oldStatus=project.project_status;
   try{
-    await fetch(API+"/employees/projects/"+project.id+"/status",{
+    const projectId = project.project_id || project.id;
+    const res = await fetch(API+"/employees/projects/"+projectId+"/status",{
       method:"PATCH",
       headers:{"Content-Type":"application/json",Authorization:"Bearer "+token},
       body:JSON.stringify({status:newStatus})
     });
-  }catch(e){/* in-memory fallback */}
+    const text = await res.text();
+    let data;
+    try{ data = JSON.parse(text); }catch{ data = {message: text}; }
+    if(!res.ok) throw new Error(data.message || "Unable to update status");
+  }catch(e){
+    toast(e.message || "Unable to save project status", "error");
+    return;
+  }
 
   project.project_status=newStatus;
 
