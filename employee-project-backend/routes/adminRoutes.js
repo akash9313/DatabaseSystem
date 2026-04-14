@@ -16,7 +16,7 @@ const { email, password } = req.body;
 const sql = `
 SELECT admin_id, email
 FROM admin
-WHERE email = ? AND password = ?
+WHERE email = ? AND password = SHA2(CONCAT(?, salt), 256)
 `;
 
 db.query(sql, [email, password], (err, result) => {

@@ -453,6 +453,25 @@ select option{background:var(--surface2)}
         <div class="profile-field"><div class="profile-field-label"><i class="fas fa-calendar-days" style="color:var(--accent)"></i> Experience</div><div class="profile-field-value" id="empExperience">—</div></div>
         <div class="profile-field"><div class="profile-field-label"><i class="fas fa-circle-dot" style="color:var(--accent)"></i> Availability</div><div class="profile-field-value" id="empStatus">—</div></div>
       </div>
+
+      <!-- ★ Security Panel -->
+      <div class="panel" style="margin-top:24px">
+        <div class="panel-head"><div class="panel-title">Security & Password</div></div>
+        <div style="padding:18px">
+          <form onsubmit="changePassword(event)" style="max-width:320px; display:flex; flex-direction:column; gap:12px;">
+            <div>
+              <label style="font-size:0.75rem;color:var(--muted);margin-bottom:4px;display:block">Current Password</label>
+              <input type="password" id="old_password" required placeholder="Enter current password">
+            </div>
+            <div>
+              <label style="font-size:0.75rem;color:var(--muted);margin-bottom:4px;display:block">New Password</label>
+              <input type="password" id="new_password" required placeholder="Enter new password">
+            </div>
+            <button type="submit" class="btn" style="align-self:flex-start;margin-top:6px">Update Password</button>
+          </form>
+        </div>
+      </div>
+
     </div>
 
     <!-- SKILLS -->
@@ -614,6 +633,29 @@ function showSection(id){
   if(id==="projects")  loadProjects();
 }
 window.showSection=showSection;
+
+/* ─── Change Password ─── */
+async function changePassword(e){
+  e.preventDefault();
+  const old_password = document.getElementById("old_password").value;
+  const new_password = document.getElementById("new_password").value;
+  
+  try{
+    const res = await fetch(`${API}/employees/password`, {
+      method: "PATCH",
+      headers: { "Content-Type": "application/json", Authorization: "Bearer " + token },
+      body: JSON.stringify({ old_password, new_password })
+    });
+    const data = await res.json();
+    if(!res.ok) throw new Error(data.message || "Failed to update password");
+    
+    toast("Password updated successfully! Please note your new credentials.", "success");
+    e.target.reset();
+  } catch(err) {
+    toast(err.message || "Unable to change password", "error");
+  }
+}
+window.changePassword=changePassword;
 
 /* ─── Dashboard ─── */
 async function loadDashboard(){

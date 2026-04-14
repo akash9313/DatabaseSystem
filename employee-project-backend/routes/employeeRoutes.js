@@ -4,6 +4,7 @@ const jwt = require("jsonwebtoken");
 const multer = require("multer");
 const path = require("path");
 const fs = require("fs");
+const crypto = require("crypto");
 const db = require("../db");
 const authMiddleware = require("../middleware/authMiddleware");
 
@@ -41,7 +42,7 @@ e.designation
 FROM employee e
 JOIN department d 
 ON e.department_id = d.department_id
-WHERE e.email = ? AND e.password = ?
+WHERE e.email = ? AND e.password = SHA2(CONCAT(?, e.salt), 256)
 `;
 
 db.query(sql,[email,password],(err,result)=>{
@@ -127,16 +128,20 @@ experience_years,
 availability_status
 } = req.body;
 
+const salt = crypto.randomBytes(16).toString('hex');
+
 const sql = `
 INSERT INTO employee
-(name,email,password,phone,department_id,designation,experience_years,availability_status)
-VALUES (?,?,?,?,?,?,?,?)
+(name,email,password,salt,phone,department_id,designation,experience_years,availability_status)
+VALUES (?,?,SHA2(CONCAT(?, ?), 256),?,?,?,?,?,?)
 `;
 
 db.query(sql,[
 name,
 email,
 password,
+salt,
+salt,
 phone,
 department_id,
 designation,
@@ -412,6 +417,41 @@ router.delete("/:id", authMiddleware, (req, res) => {
           res.json({ message: "Employee removed successfully" });
         });
       });
+    });
+  });
+});
+
+/* ==========================
+CHANGE PASSWORD
+========================== */
+router.patch("/password", authMiddleware, (req, res) => {
+  const employeeId = req.user.id;
+  const { old_password, new_password } = req.body;
+  if (!old_password || !new_password) {
+    return res.status(400).json({ message: "Old and new passwords required" });
+  }
+
+  // 1. Check if old password matches
+  const checkSql = "SELECT employee_id FROM employee WHERE employee_id = ? AND password = SHA2(CONCAT(?, salt), 256)";
+  db.query(checkSql, [employeeId, old_password], (err, rows) => {
+    if (err) {
+      console.log(err);
+      return res.status(500).json({ message: "Database error" });
+    }
+    if (rows.length === 0) {
+      return res.status(401).json({ message: "Incorrect old password" });
+    }
+
+    const newSalt = crypto.randomBytes(16).toString('hex');
+    
+    // 2. Update with new hash and exact new salt
+    const updateSql = "UPDATE employee SET password = SHA2(CONCAT(?, ?), 256), salt = ? WHERE employee_id = ?";
+    db.query(updateSql, [new_password, newSalt, newSalt, employeeId], (err2, result) => {
+      if (err2) {
+        console.log(err2);
+        return res.status(500).json({ message: "Database error during update" });
+      }
+      res.json({ message: "Password updated successfully" });
     });
   });
 });

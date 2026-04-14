@@ -10,13 +10,14 @@ USE employee_project_db;
 CREATE TABLE admin(
 admin_id INT AUTO_INCREMENT PRIMARY KEY,
 email VARCHAR(100) UNIQUE,
-password VARCHAR(255)
+password VARCHAR(255),
+salt VARCHAR(64) DEFAULT ''
 );
 
-INSERT INTO admin(email,password)
+INSERT INTO admin(email,password,salt)
 VALUES
-('admin@gmail.com','admin@123'),
-('admin2@gmail.com','admin@123');
+('admin@gmail.com',SHA2(CONCAT('admin@123', 'aX9!p'),256), 'aX9!p'),
+('admin2@gmail.com',SHA2(CONCAT('admin@123', 'qZ3#r'),256), 'qZ3#r');
 
 
 -- ======================
@@ -46,6 +47,7 @@ employee_id INT AUTO_INCREMENT PRIMARY KEY,
 name VARCHAR(100),
 email VARCHAR(100) UNIQUE,
 password VARCHAR(255),
+salt VARCHAR(64) DEFAULT '',
 phone VARCHAR(15),
 department_id INT,
 designation VARCHAR(50),
@@ -56,15 +58,15 @@ FOREIGN KEY(department_id) REFERENCES department(department_id)
 );
 
 INSERT INTO employee
-(name,email,password,phone,department_id,designation,experience_years,availability_status)
+(name,email,password,salt,phone,department_id,designation,experience_years,availability_status)
 VALUES
-('Akash Uchachariya','akashuchachariya9313@gmail.com','123456','9313357315',1,'Software Developer',2,'Available'),
-('Rahul Sharma','rahul@gmail.com','123456','9876543210',2,'Backend Developer',4,'Available'),
-('Priya Patel','priya@gmail.com','123456','9823456712',3,'Frontend Developer',3,'Busy'),
-('Amit Singh','amit@gmail.com','123456','9123456789',4,'UI Designer',2,'Available'),
-('Neha Verma','neha@gmail.com','123456','9988776655',2,'Full Stack Developer',5,'Busy'),
-('Rohan Mehta','rohan@gmail.com','123456','9112233445',5,'Project Manager',6,'Available'),
-('Kavita Shah','kavita@gmail.com','123456','9870011223',3,'QA Engineer',3,'Available');
+('Akash Uchachariya','akashuchachariya9313@gmail.com',SHA2(CONCAT('123456', 'zxc123'), 256),'zxc123','9313357315',1,'Software Developer',2,'Available'),
+('Rahul Sharma','rahul@gmail.com',SHA2(CONCAT('123456', 'asd456'), 256),'asd456','9876543210',2,'Backend Developer',4,'Available'),
+('Priya Patel','priya@gmail.com',SHA2(CONCAT('123456', 'qwe789'), 256),'qwe789','9823456712',3,'Frontend Developer',3,'Busy'),
+('Amit Singh','amit@gmail.com',SHA2(CONCAT('123456', 'rty012'), 256),'rty012','9123456789',4,'UI Designer',2,'Available'),
+('Neha Verma','neha@gmail.com',SHA2(CONCAT('123456', 'fgh345'), 256),'fgh345','9988776655',2,'Full Stack Developer',5,'Busy'),
+('Rohan Mehta','rohan@gmail.com',SHA2(CONCAT('123456', 'vbn678'), 256),'vbn678','9112233445',5,'Project Manager',6,'Available'),
+('Kavita Shah','kavita@gmail.com',SHA2(CONCAT('123456', 'uio901'), 256),'uio901','9870011223',3,'QA Engineer',3,'Available');
 
 -- ======================
 -- SKILL
