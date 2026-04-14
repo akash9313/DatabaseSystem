@@ -1688,7 +1688,7 @@ async function loadEmployees(){
           <div class="emp-avatar" style="background:${avatarColor(e.name)}">${initials(e.name)}</div>
           <div><div class="emp-name">${e.name}</div><div class="emp-email">${e.email}</div></div>
         </div></td>
-        <td><span class="dept-pill ${deptClass[e.department_id]||''}">${deptMap[e.department_id]||e.department_id}</span></td>
+        <td><span class="dept-pill ${deptClass[e.department_id]||''}">${e.department||deptMap[e.department_id]||e.department_id||"-"}</span></td>
         <td>${e.designation||"—"}</td>
         <td><span style="font-family:var(--font-mono);font-size:.82rem">${e.experience_years||0} yrs</span></td>
         <td>${statusBadge(e.availability_status)}</td>
@@ -1711,7 +1711,7 @@ async function loadEmployees(){
           <div class="emp-avatar" style="background:${avatarColor(e.name)}">${initials(e.name)}</div>
           <div><div class="emp-name">${e.name}</div><div class="emp-email">${e.email}</div></div>
         </div></td>
-        <td><span class="dept-pill ${deptClass[e.department_id]||''}">${deptMap[e.department_id]||e.department_id}</span></td>
+        <td><span class="dept-pill ${deptClass[e.department_id]||''}">${e.department||deptMap[e.department_id]||e.department_id||"-"}</span></td>
         <td>${e.designation||"—"}</td>
         <td><span style="font-family:var(--font-mono);font-size:.82rem">${e.experience_years||0} yrs</span></td>
         <td>${statusBadge(e.availability_status)}</td>

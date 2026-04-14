@@ -91,7 +91,9 @@ e.employee_id,
 e.name,
 e.email,
 d.department_name AS department,
-e.designation
+e.designation,
+e.experience_years,
+e.availability_status
 FROM employee e
 JOIN department d
 ON e.department_id = d.department_id

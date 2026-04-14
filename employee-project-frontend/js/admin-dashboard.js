@@ -177,8 +177,10 @@ async function loadEmployees() {
         <td>${emp.employee_id}</td>
         <td>${emp.name}</td>
         <td>${emp.email}</td>
-        <td>${emp.department_id}</td>
+        <td>${emp.department}</td>
         <td>${emp.designation}</td>
+        <td>${emp.experience_years ?? 0} yrs</td>
+        <td>${emp.availability_status ?? '-'}</td>
       </tr>
       `;
 
