@@ -1,0 +1,420 @@
+\documentclass[12pt,a4paper]{article}
+
+% =====================================================================
+%  PACKAGES
+% =====================================================================
+\usepackage[margin=1in]{geometry}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage{amssymb}
+\usepackage{xcolor}
+\usepackage{hyperref}
+\usepackage{titlesec}
+\usepackage{fancyhdr}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{parskip}
+\usepackage{setspace}
+\usepackage{enumitem}
+\usepackage{tikz}
+\usepackage{tcolorbox}
+\usepackage{fontenc}
+\usepackage{inputenc}
+\usepackage[T1]{fontenc}
+
+% =====================================================================
+%  COLORS
+% =====================================================================
+\definecolor{primaryblue}{HTML}{1E3A5F}
+\definecolor{lightgray}{HTML}{F8FAFC}
+\definecolor{headingcolor}{HTML}{1E293B}
+\definecolor{accentviolet}{HTML}{A78BFA}
+\definecolor{accentsky}{HTML}{38BDF8}
+\definecolor{accentgreen}{HTML}{34D399}
+
+% =====================================================================
+%  HEADERS & FOOTERS
+% =====================================================================
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\textcolor{primaryblue}{\textbf{ProAssign} -- Workforce Intelligence System}}
+\fancyhead[R]{\small\textcolor{gray}{Project Report}}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.5pt}
+\renewcommand{\footrulewidth}{0pt}
+
+% =====================================================================
+%  SECTION FORMATTING
+% =====================================================================
+\titleformat{\section}
+  {\normalfont\Large\bfseries\color{primaryblue}}
+  {\thesection}{0.75em}{}
+\titleformat{\subsection}
+  {\normalfont\large\bfseries\color{headingcolor}}
+  {\thesubsection}{0.75em}{}
+\titleformat{\subsubsection}
+  {\normalfont\normalsize\bfseries\color{headingcolor}}
+  {\thesubsubsection}{0.75em}{}
+
+% =====================================================================
+%  HYPERREF SETUP
+% =====================================================================
+\hypersetup{
+  colorlinks=true,
+  linkcolor=primaryblue,
+  urlcolor=accentviolet,
+  citecolor=accentsky,
+  pdftitle={ProAssign: Workforce Intelligence System - Project Report},
+  pdfauthor={Akash}
+}
+
+% =====================================================================
+%  DOCUMENT
+% =====================================================================
+\begin{document}
+
+\onehalfspacing
+
+% =====================================================================
+%  TITLE PAGE
+% =====================================================================
+\begin{titlepage}
+\centering
+    \vspace*{0.75cm}
+
+    {\Huge \textbf{ProAssign}}\\[0.4cm]
+    {\Large \textbf{Integrated Employee Skills and Project Allocation}}\\[0.25cm]
+
+    \rule{0.8\textwidth}{1pt}\\[1cm]
+
+    \textbf{\Large Submitted By:}\\[0.4cm]
+    {\Large Akash Uchachariya : 202451011}\\[0.1cm]
+    {\Large Keval Bamarotiya : 202451088}\\[0.1cm]
+    {\Large Mori Umang : 202451110}\\[0.1cm]
+    {\Large Maneesh Babu : 202451111}\\[0.8cm]
+
+    \textbf{\Large Under the Guidance of:}\\[0.4cm]
+    {\Large Dr. Pramit Mazumdar}\\[0.8cm]
+
+    \includegraphics[width=0.25\textwidth]{iiitvlogo.jpg}\\[1cm]
+    \Large Database Management System\\[0.3cm]
+    \Large Computer Science Engineering\\[0.3cm]
+    \Large Indian Institute of Information Technology Vadodara\\[0.3cm]
+    \Large \textbf{ Semester:} IV\\[0.8cm]
+
+    \vfill
+    { \textbf{\today}}
+\end{titlepage}
+
+% =====================================================================
+%  ABSTRACT
+% =====================================================================
+\section*{Abstract}
+\addcontentsline{toc}{section}{Abstract}
+
+\noindent
+\textbf{ProAssign} is a comprehensive Workforce Intelligence System engineered to address the critical operational challenge of efficiently allocating employees to projects based on their skill sets. This system provides a centralized platform for administrators to manage employees, projects, skills, and allocations. Simultaneously, it offers individual employees a personalized dashboard to track their assignments, manage project deliverables, and update their credentials. 
+
+The platform is constructed on a robust three-tier architecture comprising a Node.js/Express RESTful backend, a highly normalized MySQL relational database, and a responsive HTML/CSS/JavaScript frontend. Key architectural achievements include a strictly normalized database schema adhering to the Third Normal Form (3NF) to ensure data integrity and eliminate redundancy. Security features encompass salted SHA-256 password hashing enforced natively via SQL triggers, alongside JSON Web Token (JWT) based stateless authentication. This report details the system's architecture, entity-relationship modeling, database design, and normalization analysis.
+
+\vspace{0.5cm}
+
+% =====================================================================
+%  1. SYSTEM ARCHITECTURE
+% =====================================================================
+\section{System Architecture}
+
+ProAssign follows a classical three-tier architecture pattern, cleanly separating concerns across the Presentation, Application, and Data layers. This ensures modularity, ease of maintenance, and scalability.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[
+  box/.style={draw, rounded corners=5pt, minimum width=10cm, minimum height=1cm, align=center, font=\bfseries},
+  arrow/.style={->, thick, draw=primaryblue}
+]
+  \node[box, fill=accentviolet!15, draw=accentviolet] (fe) at (0,0) {Presentation Layer (Frontend)\\HTML5, CSS3, JavaScript (Vanilla)};
+  \node[box, fill=accentsky!15, draw=accentsky] (be) at (0,-2) {Application Layer (Backend)\\Node.js + Express.js RESTful API};
+  \node[box, fill=accentgreen!15, draw=accentgreen] (db) at (0,-4) {Data Layer (Database)\\MySQL (\texttt{employee\_project\_db})};
+  \draw[arrow] (fe) -- (be) node[midway, right, font=\small] {HTTP Request/Response (JSON)};
+  \draw[arrow] (be) -- (db) node[midway, right, font=\small] {SQL Queries via \texttt{mysql2} Driver};
+\end{tikzpicture}
+\caption{Three-Tier Architecture of ProAssign}
+\end{figure}
+
+The \textbf{Frontend} uses Vanilla HTML/CSS/JS with a modern dark-mode aesthetic for rapid load times. The \textbf{Backend} utilizes Node.js and Express.js to handle business logic, file uploads (Multer), and JWT authentication. The \textbf{Database} is powered by MySQL, utilizing InnoDB for ACID compliance and triggers for enhanced security.
+
+\vspace{0.5cm}
+
+% =====================================================================
+%  2. ENTITY-RELATIONSHIP DIAGRAM
+% =====================================================================
+\section{Entity-Relationship Diagram}
+
+The database models the interactions between Admins, Departments, Employees, Skills, and Projects. Key relationships include:
+\begin{itemize}[leftmargin=1.5em, itemsep=0pt]
+  \item \textbf{Department (1) to (N) Employee}
+  \item \textbf{Employee (M) to (N) Skill} (resolved by \texttt{employee\_skill})
+  \item \textbf{Project (M) to (N) Skill} (resolved by \texttt{project\_skill})
+  \item \textbf{Employee (M) to (N) Project} (resolved by \texttt{allocation})
+  \item \textbf{Employee \& Project to Project Files}
+\end{itemize}
+
+\begin{figure}[H]
+\centering
+% PLACEHOLDER FOR ER DIAGRAM
+\includegraphics[width=0.9\textwidth]{erdiagram.jpeg}
+\caption{ER Diagram of the ProAssign Database}
+\end{figure}
+
+\newpage
+
+% =====================================================================
+%  3. DATABASE DESIGN
+% =====================================================================
+\section{Database Design}
+
+The database schema is designed to ensure referential integrity. Below are the compact schema definitions for all 9 tables.
+
+\subsection{Core Entities}
+
+\textbf{1. admin} (Stores system administrators)\\[5pt]
+\begin{tabularx}{\textwidth}{|l|l|l|X|}
+\hline
+\textbf{Attribute} & \textbf{Data Type} & \textbf{Constraints} & \textbf{Description} \\
+\hline
+admin\_id & INT & PK, AUTO\_INC & Unique identifier \\
+email & VARCHAR(100) & UNIQUE & Login email \\
+password & VARCHAR(255) & & SHA-256 salted hash \\
+salt & VARCHAR(64) & DEFAULT '' & Cryptographic salt \\
+\hline
+\end{tabularx}
+
+\vspace{10pt}
+\textbf{2. department} (Categorizes employees)\\[5pt]
+\begin{tabularx}{\textwidth}{|l|l|l|X|}
+\hline
+\textbf{Attribute} & \textbf{Data Type} & \textbf{Constraints} & \textbf{Description} \\
+\hline
+department\_id & INT & PK, AUTO\_INC & Unique identifier \\
+department\_name & VARCHAR(50) & UNIQUE & Name of the department \\
+\hline
+\end{tabularx}
+
+\vspace{10pt}
+\textbf{3. employee} (Stores primary profiles and credentials)\\[5pt]
+\begin{tabularx}{\textwidth}{|l|l|l|X|}
+\hline
+\textbf{Attribute} & \textbf{Data Type} & \textbf{Constraints} & \textbf{Description} \\
+\hline
+employee\_id & INT & PK, AUTO\_INC & Unique identifier \\
+name & VARCHAR(100) & & Full name \\
+email & VARCHAR(100) & UNIQUE & Login email \\
+password & VARCHAR(255) & & SHA-256 salted hash \\
+salt & VARCHAR(64) & DEFAULT '' & Cryptographic salt \\
+phone & VARCHAR(15) & & Contact number \\
+department\_id & INT & FK $\to$ department & Association to department \\
+designation & VARCHAR(50) & & Official job title \\
+experience\_years & INT & & Years of experience \\
+availability\_status& VARCHAR(20) & & Current status \\
+\hline
+\end{tabularx}
+
+\vspace{10pt}
+\textbf{4. skill} (Global catalogue of competencies)\\[5pt]
+\begin{tabularx}{\textwidth}{|l|l|l|X|}
+\hline
+\textbf{Attribute} & \textbf{Data Type} & \textbf{Constraints} & \textbf{Description} \\
+\hline
+skill\_id & INT & PK, AUTO\_INC & Unique identifier \\
+skill\_name & VARCHAR(50) & & Name of the skill \\
+skill\_category & VARCHAR(50) & & Category \\
+description & TEXT & & Brief description \\
+\hline
+\end{tabularx}
+
+\vspace{10pt}
+\textbf{5. project} (Stores details regarding internal/client projects)\\[5pt]
+\begin{tabularx}{\textwidth}{|l|l|l|X|}
+\hline
+\textbf{Attribute} & \textbf{Data Type} & \textbf{Constraints} & \textbf{Description} \\
+\hline
+project\_id & INT & PK, AUTO\_INC & Unique identifier \\
+project\_name & VARCHAR(100) & & Title of the project \\
+project\_description& TEXT & & Comprehensive details \\
+start\_date & DATE & & Official start date \\
+end\_date & DATE & & Expected deadline \\
+project\_status & VARCHAR(20) & & Status (Active, Completed) \\
+\hline
+\end{tabularx}
+
+\subsection{Associative Entities (M:N Relationships)}
+
+\textbf{6. employee\_skill} (Maps employees to their competencies)\\[5pt]
+\begin{tabularx}{\textwidth}{|l|l|l|X|}
+\hline
+\textbf{Attribute} & \textbf{Data Type} & \textbf{Constraints} & \textbf{Description} \\
+\hline
+emp\_skill\_id & INT & PK, AUTO\_INC & Unique identifier \\
+employee\_id & INT & FK $\to$ employee & Associated employee \\
+skill\_id & INT & FK $\to$ skill & Associated skill \\
+proficiency\_level & VARCHAR(20) & & Skill level \\
+years\_of\_experience& INT & & Practical experience \\
+\hline
+\end{tabularx}
+
+\vspace{10pt}
+\textbf{7. project\_skill} (Defines prerequisites for a project)\\[5pt]
+\begin{tabularx}{\textwidth}{|l|l|l|X|}
+\hline
+\textbf{Attribute} & \textbf{Data Type} & \textbf{Constraints} & \textbf{Description} \\
+\hline
+project\_skill\_id & INT & PK, AUTO\_INC & Unique identifier \\
+project\_id & INT & FK $\to$ project & Associated project \\
+skill\_id & INT & FK $\to$ skill & Required skill \\
+required\_level & VARCHAR(20) & & Minimum expected level \\
+\hline
+\end{tabularx}
+
+\vspace{10pt}
+\textbf{8. allocation} (Formalizes employee assignments)\\[5pt]
+\begin{tabularx}{\textwidth}{|l|l|l|X|}
+\hline
+\textbf{Attribute} & \textbf{Data Type} & \textbf{Constraints} & \textbf{Description} \\
+\hline
+allocation\_id & INT & PK, AUTO\_INC & Unique identifier \\
+employee\_id & INT & FK $\to$ employee & Allocated employee \\
+project\_id & INT & FK $\to$ project & Target project \\
+role\_in\_project & VARCHAR(50) & & Designated role \\
+allocation\_date & DATE & & Date of assignment \\
+\hline
+\end{tabularx}
+
+\vspace{10pt}
+\textbf{9. project\_files} (Tracks project deliverables)\\[5pt]
+\begin{tabularx}{\textwidth}{|l|l|l|X|}
+\hline
+\textbf{Attribute} & \textbf{Data Type} & \textbf{Constraints} & \textbf{Description} \\
+\hline
+project\_file\_id & INT & PK, AUTO\_INC & Unique identifier \\
+employee\_id & INT & FK $\to$ employee & Uploading employee \\
+project\_id & INT & FK $\to$ project & Associated project \\
+original\_name & VARCHAR(255) & & Original filename \\
+stored\_name & VARCHAR(255) & & Sanitized filename \\
+uploaded\_at & DATETIME & DEFAULT NOW() & Upload timestamp \\
+\hline
+\end{tabularx}
+
+\vspace{0.5cm}
+
+% =====================================================================
+%  4. NORMALIZATION ANALYSIS
+% =====================================================================
+\section{Normalization Analysis}
+
+\subsection{Definitions and Anomaly Prevention}
+
+Database normalization is the process of structuring a database to reduce redundancy and improve integrity. ProAssign adheres to 3NF, ensuring that:
+\begin{itemize}
+    \item \textbf{1NF:} Data is atomic; no repeating groups.
+    \item \textbf{2NF:} No partial dependencies (all attributes depend on the full primary key).
+    \item \textbf{3NF:} No transitive dependencies (non-key attributes depend only on the primary key, not other non-keys).
+\end{itemize}
+This design prevents \textit{Insertion}, \textit{Update}, and \textit{Deletion} anomalies. For example, by separating \texttt{department} into its own table, we avoid repeating department names per employee, ensuring that renaming a department requires updating only one record.
+
+\subsection{Integrated Normalization Proof}
+
+\renewcommand{\arraystretch}{1.6}
+\begin{table}[H]
+\centering
+\begin{tabularx}{\textwidth}{|>{\bfseries\hsize=0.65\hsize}X|>{\hsize=1.35\hsize}X|>{\centering\arraybackslash}p{0.7cm}|>{\centering\arraybackslash}p{0.7cm}|>{\centering\arraybackslash}p{0.7cm}|>{\centering\arraybackslash}p{1cm}|}
+\hline
+\textbf{Table} & \textbf{Key Functional Dependencies} & \textbf{1NF} & \textbf{2NF} & \textbf{3NF} & \textbf{BCNF} \\
+\hline
+admin &
+  $\texttt{admin\_id} \rightarrow \{\texttt{email, password, salt}\}$\newline
+  $\texttt{email} \rightarrow \texttt{admin\_id}$ (candidate key) &
+  $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+\hline
+department &
+  $\texttt{dept\_id} \rightarrow \texttt{dept\_name}$\newline
+  $\texttt{dept\_name} \rightarrow \texttt{dept\_id}$ (candidate key) &
+  $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+\hline
+employee &
+  $\texttt{emp\_id} \rightarrow \{\texttt{name, email, dept\_id,}$\newline
+  $\texttt{designation, experience, \ldots}\}$\newline
+  $\texttt{email} \rightarrow \texttt{emp\_id}$ (candidate key) &
+  $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+\hline
+skill &
+  $\texttt{skill\_id} \rightarrow \{\texttt{skill\_name,}$\newline
+  $\texttt{category, description}\}$ &
+  $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+\hline
+project &
+  $\texttt{project\_id} \rightarrow \{\texttt{name, description,}$\newline
+  $\texttt{start\_date, end\_date, status}\}$ &
+  $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+\hline
+employee\_skill &
+  $\texttt{emp\_skill\_id} \rightarrow \{\texttt{emp\_id, skill\_id,}$\newline
+  $\texttt{proficiency, yrs\_exp}\}$\newline
+  $\{\texttt{emp\_id, skill\_id}\} \rightarrow \{\texttt{proficiency, yrs\_exp}\}$ &
+  $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+\hline
+project\_skill &
+  $\texttt{proj\_skill\_id} \rightarrow \{\texttt{project\_id,}$\newline
+  $\texttt{skill\_id, req\_level}\}$\newline
+  $\{\texttt{project\_id, skill\_id}\} \rightarrow \texttt{req\_level}$ &
+  $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+\hline
+allocation &
+  $\texttt{alloc\_id} \rightarrow \{\texttt{emp\_id, project\_id,}$\newline
+  $\texttt{role, alloc\_date}\}$\newline
+  $\{\texttt{emp\_id, project\_id}\} \rightarrow \{\texttt{role, alloc\_date}\}$ &
+  $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+\hline
+project\_files &
+  $\texttt{file\_id} \rightarrow \{\texttt{emp\_id, project\_id,}$\newline
+  $\texttt{orig\_name, stored\_name, uploaded\_at}\}$ &
+  $\checkmark$ & $\checkmark$ & $\checkmark$ & $\checkmark$ \\
+\hline
+\end{tabularx}
+\caption{Functional dependencies and normalization proof for all nine relations}
+\end{table}
+
+\subsection{Key Design Decisions}
+
+\textbf{Eliminating transitive dependencies (3NF / BCNF).}
+The most common 3NF violation in workforce systems is embedding \texttt{department\_name} inside the \texttt{employee} table. This creates the transitive chain:
+\[
+\texttt{employee\_id} \rightarrow \texttt{department\_id} \rightarrow \texttt{department\_name}
+\]
+The schema resolves this by placing department data in its own table and referencing it via a foreign key. Renaming a department requires changing exactly one row in \texttt{department}, with no impact on \texttt{employee}.
+
+\textbf{Resolving M:N relationships.}
+Many-to-many relationships (Employee--Skill, Project--Skill, Employee--Project) are each decomposed into a dedicated associative table. Non-key attributes (\texttt{proficiency\_level}, \texttt{required\_level}, \texttt{role\_in\_project}) describe the \textit{relationship}, not a single entity, so they are fully functionally dependent on the natural composite candidate key, satisfying BCNF.
+
+\textbf{Surrogate primary keys.}
+All tables use a surrogate \texttt{AUTO\_INCREMENT} integer as the primary key. Because no primary key is composite, partial dependencies — the defining violation of 2NF — are structurally impossible across the entire schema.
+
+\subsection{Anomalies Eliminated}
+
+\begin{itemize}[leftmargin=1.5em, itemsep=2pt]
+  \item \textbf{Insertion Anomaly:} A new department or skill can be inserted without any associated employee or project record.
+  \item \textbf{Update Anomaly:} Renaming a department requires updating a single row in \texttt{department}; no employee rows are affected.
+  \item \textbf{Deletion Anomaly:} Removing an employee deletes only their personal, skill, and allocation rows — department and skill catalogue data remain intact.
+\end{itemize}
+
+\vspace{0.5cm}
+
+% =====================================================================
+%  5. CONCLUSION
+% =====================================================================
+\section{Conclusion}
+
+The ProAssign Workforce Intelligence System successfully demonstrates the application of robust software engineering and database management principles. By adhering to a strict three-tier architecture, the system achieves a clean separation of concerns. Furthermore, the rigorous normalization of the database up to the Third Normal Form (3NF) ensures structural integrity, scalability, and the elimination of data anomalies. Coupled with advanced security mechanisms like automated cryptographic salting via triggers and JWT authentication, ProAssign provides a secure, efficient, and highly reliable platform for skill-aware project allocation.
+
+\end{document}
